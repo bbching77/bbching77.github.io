@@ -94,6 +94,25 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .ovl{position:fixed;inset:0;background:rgba(5,4,15,.8);z-index:20;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:16px}
 .ovl[hidden]{display:none}
 .modal{background:var(--panel);border:3px solid var(--sh);box-shadow:6px 6px 0 var(--sh);width:min(100%,760px);padding:16px;margin:auto 0}
+.mtitle{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.mtitle .sq{width:14px;height:14px;background:var(--acc);box-shadow:3px 3px 0 var(--sh);flex:none}
+.flab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 6px;font-size:14px;color:var(--mut)}
+.flab b{color:var(--ink);font-size:15px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}
+.pc{position:relative;display:flex;gap:8px;align-items:center;background:var(--bg);border:2px dashed var(--line);padding:8px 26px 8px 8px;color:var(--mut);font:inherit;text-align:left;cursor:pointer;min-height:58px;width:100%}
+.pc .ava{width:36px;height:36px;opacity:.55}
+.pc b{display:block;font-size:15px;color:var(--mut)}
+.pc .kv{font-size:12px}
+.pc .ck{position:absolute;top:6px;right:6px;width:14px;height:14px;border:2px solid var(--line);background:var(--bg)}
+.pc[aria-pressed=true]{background:var(--panel2);border:2px solid var(--sh);border-left:6px solid var(--c);box-shadow:3px 3px 0 var(--sh);color:var(--ink)}
+.pc[aria-pressed=true] .ava{opacity:1}
+.pc[aria-pressed=true] b{color:var(--ink)}
+.pc[aria-pressed=true] .ck{background:var(--ok);border-color:var(--sh);box-shadow:inset -3px -3px 0 #3d9a4d}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:60px}
+.seg .btn span{font-size:13px;color:var(--mut)}
+.seg .btn[aria-pressed=true]{background:var(--acc);color:#1d1600}
+.seg .btn[aria-pressed=true] span{color:#4a3d00}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#1d1600;border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);padding:10px 16px;z-index:30;font-size:15px;max-width:90vw}
 .toast[hidden]{display:none}
 .empty{color:var(--mut);padding:12px 0}
@@ -126,7 +145,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
     <div class="acts">
       <button class="btn y" data-act="new" data-id="one">指派</button>
       <button class="btn" data-act="new" data-id="auto">總管分派</button>
-      <button class="btn" data-act="new" data-id="meeting">召開會議</button>
+      <button class="btn" data-act="meetOpen">召開會議</button>
     </div>
     <p class="sm mut" id="qline"></p>
   </div>
@@ -443,7 +462,7 @@ function bossRoom(c,t){floor(c,40,34,'#7a5a22','#84632a');walls(c,40,34,'#553f16
   for(const s of S.staff)if(A[s.id]&&A[s.id].loc==='boss'){spr(c,s.look,1,15);bubble(c,1,15,t,A[s.id].state)}
   R(c,6,24,22,5,'#6b3e1c');R(c,6,24,22,1,'#ffffff40');R(c,15,22,3,2,'#ffd23f')}
 function meetRoom(c,w,t){floor(c,w,34,'#5a2e3e','#633446');walls(c,w,34,'#3e1f2b');plant(c,2,26);plant(c,w-7,26);
-  const at=S.staff.filter(s=>A[s.id]&&A[s.id].loc==='meet');const tw=Math.min(w-24,Math.max(30,at.length*14));const tx=(w-tw)/2;
+  const at=S.staff.filter(s=>A[s.id]&&A[s.id].loc==='meet');const tw=Math.min(w-14,Math.max(30,at.length*14));const tx=(w-tw)/2;
   at.forEach((s,i)=>{const x=tx+4+i*((tw-10)/Math.max(1,at.length-1||1));const x2=at.length===1?w/2-5:x;spr(c,s.look,x2,12);bubble(c,x2,12,t,A[s.id].state)});
   for(let i=0;i<3;i++){R(c,tx+6+i*(tw-16)/2,29,4,3,'#4a3a7a')}
   R(c,tx,24,tw,5,'#7a4a24');R(c,tx,24,tw,1,'#9a6334')}
@@ -539,13 +558,17 @@ const RUN={
     t.result=fin.text;
   },
   async meeting(t){
-    const R2=Math.max(1,Math.min(3,+S.settings.rounds||2));
-    let at=S.staff.filter(s=>s.meet).map(s=>s.id);if(at.length<2)at=[...new Set(at.concat(['gpt','gemini']))].slice(0,Math.max(2,at.length));at=at.slice(0,4);
+    const M=t.meet||null;
+    const R2=M?(+M.rounds===3?3:1):Math.max(1,Math.min(3,+S.settings.rounds||2));
+    let at=M&&Array.isArray(M.at)?M.at.filter(id=>st(id)).slice(0,6):[];
+    if(at.length<2){at=S.staff.filter(s=>s.meet).map(s=>s.id);if(at.length<2)at=[...new Set(at.concat(['gpt','gemini']))].slice(0,Math.max(2,at.length));at=at.slice(0,4)}
+    const bg=M&&M.ctx?`\n\n補充背景（董事長提供）：\n${M.ctx}`:'';
+    const deep=R2>=3?'這是深入辯論，看到你不同意的觀點就直接指出並說明理由。':'';
     for(const a of at){await go(a,'meet');setA(a,'meeting','開會：'+t.title)}
     let tr='';
-    for(let r=1;r<=R2;r++)for(const a of at){const x=await work(a,t,'speak',`會議主題：\n${t.prompt}\n\n與會者：${at.map(nm).join('、')}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。`,'meet','開會：'+t.title);setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
+    for(let r=1;r<=R2;r++)for(const a of at){const x=await work(a,t,'speak',`會議主題：\n${t.prompt}${bg}\n\n與會者：${at.map(nm).join('、')}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。${deep}`,'meet','開會：'+t.title);setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
     const c=S.settings.coordinator;
-    const fin=await work(c,t,'summary',`會議主題：\n${t.prompt}\n\n完整討論：\n${cut(tr,9000)}\n\n請替這場會議做結論給董事長：共識、還沒解決的分歧、待辦事項（標明負責的員工或董事長）。`,'meet','會議結論');
+    const fin=await work(c,t,'summary',`會議主題：\n${t.prompt}${bg}\n\n完整討論：\n${cut(tr,9000)}\n\n請替這場會議做結論給董事長：共識、還沒解決的分歧、待辦事項（標明負責的員工或董事長）。`,'meet','會議結論');
     t.result=fin.text;
   }
 };
@@ -601,12 +624,49 @@ function renderModal(){
   $('#modal').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="chip ${t.status==='failed'?'r':t.status==='done'?'':'y'}">${TSN[t.status]}</span></div>
   <p class="sm mut">${esc(modeName(t))} · ${esc(projName(t.projectId))} · ${fmtT(t.created)} · 共 ${usd(taskCost(t))}</p>
   <div class="bub" style="--c:#ffb547"><div class="bh"><b>董事長</b><span>${hm(t.created)}</span></div><div class="bt">${esc(t.prompt)}</div></div>
+  ${t.meet?`${t.meet.ctx?`<div class="bub" style="--c:#ffb547"><div class="bh"><b>補充背景</b></div><div class="bt">${esc(t.meet.ctx)}</div></div>`:''}<p class="sm mut">與會者：${esc((t.meet.at||[]).map(nm).join('、'))} · ${+t.meet.rounds===3?'深入辯論（3 輪）':'快速會議（1 輪）'}</p>`:''}
   ${body||'<p class="empty">員工還在處理，請稍等。</p>'}
   ${t.error?`<p style="color:var(--bad)">${esc(t.error)}</p>`:''}
   <div class="row" style="margin-top:12px">${t.result?'<button class="btn y" data-act="copyRes">複製最終結果</button>':''}<button class="btn" data-act="close">關閉</button></div>`;
 }
 function openModal(id){openId=id;renderModal();$('#ovl').hidden=false}
 function closeModal(){openId=null;$('#ovl').hidden=true}
+/* ---------- meeting form ---------- */
+let meetPick=new Set(),meetDepth=1;
+function openMeet(){
+  openId=null;meetDepth=1;
+  meetPick=new Set(S.staff.filter(s=>s.meet).map(s=>s.id).slice(0,6));
+  for(const id of [S.settings.coordinator,'gpt','gemini','claude'])if(meetPick.size<2&&st(id))meetPick.add(id);
+  $('#modal').innerHTML=`<div class="mtitle"><span class="sq"></span><h3 style="margin:0">召開會議</h3></div>
+  <p class="sm mut">挑議題、找人、決定要談多深。最後由總管 ${esc(nm(S.settings.coordinator))} 整理結論給你。</p>
+  <label for="mtTopic">議題</label><textarea id="mtTopic" rows="3" maxlength="8000" placeholder="例如：明年第一季要不要推出訂閱制？"></textarea>
+  <label for="mtCtx">補充背景（可不填）</label><textarea id="mtCtx" rows="3" maxlength="4000" placeholder="預算、期限、已經試過什麼……每位發言者和總管都會看到"></textarea>
+  <div class="flab"><b id="mtLab">與會者</b><span id="mtCount"></span></div>
+  <div class="pick" id="mtPick" role="group" aria-labelledby="mtLab"></div>
+  <div class="flab"><b id="mtDLab">討論深度</b></div>
+  <div class="seg" id="mtDepth" role="group" aria-labelledby="mtDLab"></div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="mtRev"> 結論請品管審查</label>
+  <p class="sm mut" id="mtEst"></p>
+  <div class="row" style="margin-top:12px"><button class="btn y" data-act="meetStart">開始開會</button><button class="btn" data-act="close">取消</button></div>`;
+  $('#mtTopic').value=$('#cmd').value.trim();$('#mtRev').checked=$('#rev').checked;
+  renderMeetForm();$('#ovl').hidden=false;$('#mtTopic').focus();
+}
+function renderMeetForm(){
+  const n=meetPick.size;
+  $('#mtPick').innerHTML=S.staff.map(s=>{const on=meetPick.has(s.id);return `<button class="pc" style="--c:${esc(s.color)}" data-act="meetToggle" data-id="${esc(s.id)}" aria-pressed="${on}"><canvas class="ava" data-l="${esc(s.look)}" width="12" height="12"></canvas><span style="min-width:0"><b>${esc(s.name)}</b><span class="kv">${esc(s.role.split('，')[0])} · ${esc(PROV[s.engine].name)}</span></span><span class="ck" aria-hidden="true"></span></button>`}).join('');
+  for(const c of $('#mtPick').querySelectorAll('canvas')){const x=c.getContext('2d');x.fillStyle='#0b0a1d';x.fillRect(0,0,12,12);spr(x,c.dataset.l,1,2)}
+  $('#mtCount').textContent=`已選 ${n} 位（2 到 6 位）`;
+  $('#mtDepth').innerHTML=[[1,'快速會議','每人發言 1 輪'],[3,'深入辯論','每人發言 3 輪，互相挑戰']].map(([k,a,b])=>`<button class="btn" data-act="meetDepth" data-id="${k}" aria-pressed="${meetDepth===k}">${a}<span>${b}</span></button>`).join('');
+  $('#mtEst').textContent=`這場會議會有 ${n*meetDepth} 次發言，加上 1 次總管結論。`;
+}
+function refocus(box,id){const w=$(box),b=w&&w.querySelector&&w.querySelector(`[data-id="${id}"]`);if(b&&b.focus)b.focus()}
+function startMeeting(){
+  const v=$('#mtTopic').value.trim();if(!v){toast('先寫會議議題');$('#mtTopic').focus();return}
+  const at=S.staff.map(s=>s.id).filter(id=>meetPick.has(id)).slice(0,6);if(at.length<2){toast('至少要選 2 位與會者');return}
+  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode:'meeting',assignee:null,projectId:$('#proj').value||'p0',review:$('#mtRev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:'',meet:{ctx:$('#mtCtx').value.trim().slice(0,4000),at,rounds:meetDepth===3?3:1}};
+  S.tasks.unshift(t);if(S.tasks.length>300)S.tasks.length=300;S.cur=t.projectId;save();$('#cmd').value='';closeModal();
+  log('boss','下達任務',`召開會議：${t.title}（${at.length} 人，${t.meet.rounds===3?'深入辯論':'快速會議'}）`,t.id);renderAll();pump();
+}
 function renderDecide(){
   const op=S.decisions.filter(d=>d.status==='open');
   $('#dopen').innerHTML=op.length?op.map(d=>`<div class="dec"><span class="chip y">${d.type==='budget'?'預算':'分派計畫'}</span> <span class="sm mut">${fmtT(d.at)}</span><div class="bt">${esc(d.text)}</div><div class="row"><button class="btn y" data-act="ok" data-id="${d.id}">核准</button><button class="btn" data-act="no" data-id="${d.id}">否決</button><button class="btn s" data-act="open" data-id="${d.taskId}">看任務</button></div></div>`).join(''):'<p class="empty">目前沒有等你決定的事。</p>';
@@ -652,9 +712,13 @@ function exportData(){return JSON.stringify(Object.assign({},S,{_app:'aipo',_v:2
 function jump(id){const el=$('#'+id);if(el)setTimeout(()=>el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),60)}
 const ACT={
   tab:id=>{location.hash=id},
-  room:i=>{const r=ROOMS[+i];if(!r)return;if(r.k==='s'){ACT.pick(r.id);return}if(r.k==='meet'){$('#cmd').focus();jump('cmdPanel');toast('寫好主題後按「召開會議」');return}if(location.hash.slice(1)===r.go)show(r.go);else location.hash=r.go;if(r.anchor)jump(r.anchor)},
+  room:i=>{const r=ROOMS[+i];if(!r)return;if(r.k==='s'){ACT.pick(r.id);return}if(r.k==='meet'){openMeet();return}if(location.hash.slice(1)===r.go)show(r.go);else location.hash=r.go;if(r.anchor)jump(r.anchor)},
   pick:id=>{renderWho();$('#who').value=id;jump('cmdPanel');$('#cmd').focus({preventScroll:true});toast(`要交給 ${nm(id)} 什麼任務？`)},
-  new:id=>newTask(id),
+  new:id=>id==='meeting'?openMeet():newTask(id),
+  meetOpen:()=>openMeet(),
+  meetToggle:id=>{if(meetPick.has(id)){if(meetPick.size<=2){toast('至少要 2 位與會者');return}meetPick.delete(id)}else{if(meetPick.size>=6){toast('最多 6 位與會者');return}meetPick.add(id)}renderMeetForm();refocus('#mtPick',id)},
+  meetDepth:k=>{meetDepth=+k===3?3:1;renderMeetForm();refocus('#mtDepth',String(meetDepth))},
+  meetStart:()=>startMeeting(),
   tf:id=>{tf=id;renderTasks()},
   open:id=>openModal(id),close:closeModal,
   retry:id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t.status='queued';t.error='';t.steps=[];t.result='';t.plan=null;save();log('boss','重試',t.title,t.id);renderAll();renderTasks();pump()},
@@ -698,7 +762,7 @@ const ACT={
   wipe:()=>{const b=$('#wipeBtn');if(Date.now()-wipeArm>4000){wipeArm=Date.now();b.textContent='再按一次就清除';setTimeout(()=>b.textContent='清除所有資料',4000);return}if(busy){toast('等目前的任務做完再清除');return}S=DEF();save();ensureA();buildHQ();b.textContent='清除所有資料';renderAll();show(cur);toast('資料已清除，金鑰保留')}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();const f=ACT[b.dataset.act];if(f)f(b.dataset.id);return}if(e.target.id==='ovl')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeModal();if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&document.activeElement.id==='cmd')newTask('one')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ovl').hidden)closeModal();if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&document.activeElement.id==='cmd')newTask('one')});
 $('#lf').addEventListener('change',()=>renderLog());
 $('#proj').addEventListener('change',e=>{S.cur=e.target.value;save()});
 $('#sApprove').addEventListener('change',e=>{S.settings.approvePlan=e.target.checked;save()});
