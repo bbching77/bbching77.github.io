@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的 AI 像素總部</title>
+<meta name="claude:search" content="一間像素風格的 AI 公司總部，四欄小房間排成整棟辦公室：GPT、Gemini 和研究、工程、品管、文案員工各有座位，還有會議室、董事長室和任務、記憶、伺服器等功能房間。你下指令指派給員工、讓總管拆解分派，或召開會議；頁面保存任務看板、董事長決策、API 用量與費用估算、工作日誌、專案和公司記憶。深夜色調的像素遊戲畫面，像模擬經營遊戲的辦公室。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#110f26;--panel:#1d1a3f;--panel2:#29255a;--line:#3d3878;--ink:#efeeff;--mut:#aaa6da;--acc:#ffd23f;--gpt:#35d0b0;--gem:#8aa3ff;--cla:#f0956a;--bad:#ff6b7d;--ok:#73e083;--sh:#05040f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tab,.btn,.chip,.st,.big{font-family:"DotGothic16","PingFang TC","Noto Sans TC",sans-serif;font-weight:400}
+.lat{font-family:"Silkscreen","DotGothic16",monospace}
+.wrap{max-width:980px;margin:0 auto;padding:12px 12px 60px}
+header{background:var(--panel);border-bottom:4px solid var(--sh)}
+.hd{max-width:980px;margin:0 auto;padding:14px 12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05;color:var(--acc);text-shadow:3px 3px 0 var(--sh)}
+h1 small{display:block;font-size:14px;color:var(--bad);text-shadow:none;margin-top:6px;letter-spacing:.05em}
+.live{display:inline-block;width:9px;height:9px;background:var(--bad);margin-right:6px;animation:bl 1.2s steps(2) infinite}
+@keyframes bl{50%{opacity:.2}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:2px solid var(--sh);background:#2a7a3a;color:#eaffea;font-size:14px;box-shadow:2px 2px 0 var(--sh)}
+.chip.dim{background:#3a3760;color:var(--mut)}.chip.y{background:var(--acc);color:#221a00}.chip.b{background:#3550a8;color:#fff}.chip.r{background:#9a2c3e;color:#fff}
+.chip.t{font-size:12px;padding:0 6px;box-shadow:none}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.tabs{max-width:980px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.tab{flex:none;position:relative;background:var(--panel2);color:var(--ink);border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);padding:8px 14px;min-height:44px;font-size:17px;cursor:pointer}
+.tab[aria-current=page]{background:var(--acc);color:#1d1600}
+.tab .n{position:absolute;top:-8px;right:-8px;background:var(--bad);color:#fff;font-size:12px;min-width:20px;height:20px;line-height:16px;border:2px solid var(--sh);text-align:center}
+.btn{background:var(--panel2);color:var(--ink);border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);padding:8px 14px;min-height:44px;font-size:16px;cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sh)}
+.btn.y{background:var(--acc);color:#1d1600}.btn.r{background:#9a2c3e;color:#fff}.btn.s{min-height:36px;padding:4px 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section[hidden]{display:none}
+h2{font-size:26px;line-height:1.1;margin:18px 0 10px;color:var(--acc)}
+h3{font-size:19px;margin:0 0 8px}
+p{margin:6px 0}.mut{color:var(--mut)}.sm{font-size:14px}
+.panel{background:var(--panel);border:2px solid var(--sh);box-shadow:4px 4px 0 var(--sh);padding:14px;margin:12px 0}
+textarea,input,select{width:100%;font:16px/1.5 inherit;background:#0b0a1d;color:var(--ink);border:2px solid var(--line);padding:9px 10px;min-height:44px}
+textarea{resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:0;min-height:44px}
+.chk input{width:22px;height:22px;min-height:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 12px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.banner{background:#3a2c0a;border:2px solid var(--acc);padding:10px 12px;margin:12px 0;font-size:15px}
+/* office grid */
+.hq{background:var(--sh);border:4px solid var(--sh);box-shadow:5px 5px 0 #000;margin:14px auto;max-width:720px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.room{font:inherit;color:inherit;position:relative;aspect-ratio:40/34;padding:0;border:0;background:#000;cursor:pointer;overflow:hidden;display:block;width:100%}
+.room.w2{grid-column:span 2;aspect-ratio:auto}
+.room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.room:hover canvas{filter:brightness(1.12)}
+.rn{position:absolute;left:2px;bottom:2px;font-size:clamp(10px,2.5vw,13px);line-height:1.25;color:#fff;background:rgba(5,4,15,.78);padding:0 4px;white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;text-align:left}
+.rs{position:absolute;right:2px;top:2px;font-size:clamp(10px,2.3vw,12px);line-height:1.25;padding:0 4px;border:1px solid var(--sh);white-space:nowrap;background:#3a3760;color:var(--ink)}
+.rs.working{background:var(--acc);color:#1d1600}.rs.done,.rs.on{background:var(--ok);color:#0b2a10}.rs.error,.rs.alert{background:var(--bad);color:#fff}.rs.meeting,.rs.review{background:#3550a8;color:#fff}
+.wb{position:absolute;left:8%;right:8%;top:8%;font-size:clamp(10px,2.5vw,13px);line-height:1.3;color:#14122b;background:#ecebff;border:2px solid #000;padding:1px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.mate{background:var(--panel);border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);border-left:6px solid var(--c);padding:10px;display:flex;gap:10px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%}
+.ava{width:48px;height:48px;flex:none;image-rendering:pixelated;background:#0b0a1d;border:2px solid var(--sh)}
+.nm{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nm b{font-size:18px;color:var(--c)}
+.st{font-size:13px;padding:0 7px;border:2px solid var(--sh);background:#3a3760;color:var(--ink)}
+.st.working{background:var(--acc);color:#1d1600}.st.done{background:var(--ok);color:#0b2a10}.st.error{background:var(--bad);color:#fff}.st.meeting,.st.review{background:#3550a8;color:#fff}
+.kv{font-size:14px;line-height:1.45;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kv b{color:var(--ink);font-weight:400}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.feed time{color:var(--mut);font-size:13px;padding-top:2px}
+.who{font-size:14px;color:var(--c)}
+.feed .tx{grid-column:1/-1;overflow-wrap:anywhere}
+@media(min-width:640px){.feed .tx{grid-column:auto}}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.task .t{font-size:17px;overflow-wrap:anywhere}
+.task .m{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.task .b{display:flex;gap:6px;flex-wrap:wrap;justify-content:end;align-items:start}
+.bub{border:2px solid var(--c);background:#151232;padding:10px 12px;margin:10px 0}
+.bh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--mut);margin-bottom:6px}
+.bh b{color:var(--c);font-size:15px}
+.bt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.big{font-size:clamp(26px,7vw,40px);line-height:1.05;color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.stat{background:var(--panel);border:2px solid var(--sh);box-shadow:4px 4px 0 var(--sh);padding:12px}
+.stat .l{font-size:14px;color:var(--mut)}
+.bar{height:16px;background:#0b0a1d;border:2px solid var(--sh);display:flex;margin-top:4px}
+.bar i{display:block;height:100%}
+.urow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.mem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.mem.off .tx{opacity:.5;text-decoration:line-through}
+.sedit{border-left:6px solid var(--c);padding-left:12px;margin:14px 0}
+.ovl{position:fixed;inset:0;background:rgba(5,4,15,.8);z-index:20;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:16px}
+.ovl[hidden]{display:none}
+.modal{background:var(--panel);border:3px solid var(--sh);box-shadow:6px 6px 0 var(--sh);width:min(100%,760px);padding:16px;margin:auto 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#1d1600;border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);padding:10px 16px;z-index:30;font-size:15px;max-width:90vw}
+.toast[hidden]{display:none}
+.empty{color:var(--mut);padding:12px 0}
+.dec{border:2px solid var(--acc);background:#2a2410;padding:12px;margin:10px 0}
+.dec .bt{margin:6px 0 10px}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
+@media(max-width:420px){.acts{grid-template-columns:1fr 1fr}.acts .btn:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.live{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small></h1>
+  <div class="chips" id="hchips"></div>
+</div></header>
+<nav><div class="tabs" id="tabs"></div></nav>
+<div class="wrap">
+
+<section id="v-office">
+  <div class="banner" id="hostNote" hidden>你現在是在 claude.ai 裡預覽，這裡不能連到外部 API，所以員工會用示範內容回答。要真的用你的 GPT、Gemini 和 Claude，請用檔案版在自己的瀏覽器打開。</div>
+  <div class="hq" id="hq"></div>
+  <div class="panel" id="cmdPanel">
+    <h3>董事長下指令</h3>
+    <textarea id="cmd" rows="3" placeholder="例如：幫我規劃下週新產品發表會的流程和分工"></textarea>
+    <div class="grid2">
+      <div><label for="who">交給誰</label><select id="who"></select></div>
+      <div><label for="proj">專案</label><select id="proj"></select></div>
+    </div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="rev"> 完成後請品管審查</label>
+    <div class="acts">
+      <button class="btn y" data-act="new" data-id="one">指派</button>
+      <button class="btn" data-act="new" data-id="auto">總管分派</button>
+      <button class="btn" data-act="new" data-id="meeting">召開會議</button>
+    </div>
+    <p class="sm mut" id="qline"></p>
+  </div>
+  <h2>員工名冊</h2>
+  <div class="roster" id="roster"></div>
+  <h2>最新動態</h2>
+  <ul class="feed" id="ticker"></ul>
+</section>
+
+<section id="v-tasks" hidden>
+  <h2>任務看板</h2>
+  <div class="row" id="tfilter"></div>
+  <div id="tlist"></div>
+</section>
+
+<section id="v-decide" hidden>
+  <h2>董事長決策中心</h2>
+  <p class="mut">需要你拍板的事會出現在這裡，例如總管的分派計畫，或今天的費用到了上限。</p>
+  <div id="dopen"></div>
+  <div class="panel">
+    <h3>決策規則</h3>
+    <label class="chk"><input type="checkbox" id="sApprove"> 總管分派前，先把計畫交給我核准</label>
+    <label for="sBudget">每日費用上限（美元，0 代表不設限）</label>
+    <input id="sBudget" type="number" min="0" step="0.1" inputmode="decimal">
+    <label for="sCoord">總管由誰擔任</label>
+    <select id="sCoord"></select>
+    <label for="sRounds">會議討論輪數</label>
+    <select id="sRounds"><option>1</option><option>2</option><option>3</option></select>
+  </div>
+  <h3>過去的決策</h3>
+  <div id="dhist"></div>
+</section>
+
+<section id="v-usage" hidden>
+  <h2>財務與 API 用量</h2>
+  <div class="stats" id="ustats"></div>
+  <div class="panel"><h3>三家 API</h3><div id="uprov"></div></div>
+  <div class="panel"><h3>各員工</h3><div id="ustaff"></div></div>
+  <div class="panel"><h3>最近 7 天</h3><div id="udays"></div></div>
+  <p class="sm mut">費用是依你在「設定」填的每百萬 token 單價估算，實際金額以 OpenAI、Google 和 Anthropic 的帳單為準。示範模式的呼叫不計費。</p>
+  <button class="btn s" data-act="resetUsage">歸零用量統計</button>
+</section>
+
+<section id="v-log" hidden>
+  <h2>工作日誌</h2>
+  <div class="row"><select id="lf" style="max-width:220px"></select><button class="btn s" data-act="clearLog">清空日誌</button></div>
+  <ul class="feed" id="loglist"></ul>
+</section>
+
+<section id="v-projects" hidden>
+  <h2>專案</h2>
+  <div class="panel">
+    <h3>新增專案</h3>
+    <label for="pn">名稱</label><input id="pn" maxlength="40">
+    <label for="pd">說明（會告訴員工這個專案的背景）</label><textarea id="pd" rows="2"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn y" data-act="addProj">新增</button></div>
+  </div>
+  <div id="plist"></div>
+</section>
+
+<section id="v-memory" hidden>
+  <h2>公司記憶</h2>
+  <p class="mut">使用中的記憶會附在每次交辦裡。員工回答時如果寫了「【記憶】」開頭的句子，也會自動存進來，你可以停用或刪掉。</p>
+  <div class="panel">
+    <label for="mt">新增一條記憶</label><textarea id="mt" rows="2" placeholder="例如：我們的客群是台灣的中小企業老闆"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn y" data-act="addMem">存進記憶</button></div>
+  </div>
+  <div id="mlist"></div>
+</section>
+
+<section id="v-settings" hidden>
+  <h2>設定</h2>
+  <div class="banner" id="hostNote2" hidden>這裡是 claude.ai 預覽，外部 API 會被擋住，所以金鑰欄位關閉。請用檔案版在自己的瀏覽器開啟後再填金鑰。</div>
+  <div class="panel" id="keys">
+    <h3>API 金鑰（伺服器室）</h3>
+    <p class="sm mut">金鑰只存在這台裝置的這個瀏覽器裡，直接送到 OpenAI、Google 和 Anthropic，不會出現在匯出的備份裡。請不要在別人的電腦或共用裝置上填。</p>
+    <label for="kg">OpenAI（GPT）金鑰</label>
+    <input id="kg" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+    <p class="sm" id="kgs"></p>
+    <label for="km">Google Gemini 金鑰</label>
+    <input id="km" type="password" autocomplete="off" spellcheck="false" placeholder="AIza...">
+    <p class="sm" id="kms"></p>
+    <label for="kc">Anthropic（Claude）金鑰</label>
+    <input id="kc" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+    <p class="sm" id="kcs"></p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn y" data-act="saveKeys">儲存金鑰</button>
+      <button class="btn" data-act="test" data-id="gpt">測試 GPT</button>
+      <button class="btn" data-act="test" data-id="gemini">測試 Gemini</button>
+      <button class="btn" data-act="test" data-id="claude">測試 Claude</button>
+      <button class="btn r" data-act="clearKeys">清除金鑰</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="sDemo"> 先用示範模式（不呼叫 API、不花錢）</label>
+  </div>
+  <div class="panel">
+    <h3>模型與單價</h3>
+    <div class="grid2">
+      <div><label for="mg">GPT 模型名稱</label><input id="mg" spellcheck="false"><select id="mgSel" hidden aria-label="選擇 GPT 模型" style="margin-top:6px"></select><button class="btn s" data-act="models" data-id="gpt" style="margin-top:6px">載入 GPT 可用模型</button></div>
+      <div><label for="mm">Gemini 模型名稱</label><input id="mm" spellcheck="false"><select id="mmSel" hidden aria-label="選擇 Gemini 模型" style="margin-top:6px"></select><button class="btn s" data-act="models" data-id="gemini" style="margin-top:6px">載入 Gemini 可用模型</button></div>
+      <div><label for="mc">Claude 模型名稱</label><input id="mc" spellcheck="false"><select id="mcSel" hidden aria-label="選擇 Claude 模型" style="margin-top:6px"></select><button class="btn s" data-act="models" data-id="claude" style="margin-top:6px">載入 Claude 可用模型</button></div>
+      <div><label for="mk">總管模型（規劃和做結論用）</label><input id="mk" spellcheck="false"><p class="sm mut" id="mkn"></p></div>
+      <div><label for="pgi">GPT 輸入單價（每百萬 token，美元）</label><input id="pgi" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pgo">GPT 輸出單價</label><input id="pgo" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pmi">Gemini 輸入單價</label><input id="pmi" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pmo">Gemini 輸出單價</label><input id="pmo" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pci">Claude 輸入單價</label><input id="pci" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pco">Claude 輸出單價</label><input id="pco" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pki">總管模型輸入單價</label><input id="pki" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div><label for="pko">總管模型輸出單價</label><input id="pko" type="number" step="0.01" min="0" inputmode="decimal"></div>
+    </div>
+    <p class="sm mut">按「載入可用模型」會用你的金鑰向 OpenAI、Google 或 Anthropic 查詢你能用的模型，選好後按下面的「儲存設定」。Claude 的預設單價是 Anthropic 官方價（Haiku 5.5 在單次輸入超過 10 萬 token 時會變貴）；其他的請對照官方價格表改成你用的模型。</p>
+  </div>
+  <div class="panel" id="staffEdit">
+    <h3>人事室：員工設定</h3>
+    <p class="sm mut">每位員工背後用 GPT、Gemini 或 Claude 其中一個來思考。可以改名字、職位、用哪個 AI，以及要不要參加會議。</p>
+    <div id="slist"></div>
+    <div class="row" style="margin-top:10px"><button class="btn y" data-act="saveSet">儲存設定</button></div>
+  </div>
+  <div class="panel">
+    <h3>資料備份</h3>
+    <p class="sm mut">任務、日誌、專案和記憶都存在這個瀏覽器。換手機或清瀏覽器前，先備份。</p>
+    <div class="row">
+      <button class="btn" data-act="copyData">複製備份</button>
+      <button class="btn" data-act="dlData" id="dlBtn">下載備份檔</button>
+    </div>
+    <label for="imp">貼上備份內容匯入</label><textarea id="imp" rows="3" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-act="import">匯入</button>
+      <button class="btn r" data-act="wipe" id="wipeBtn">清除所有資料</button>
+    </div>
+  </div>
+</section>
+<footer>所有資料只存在你自己的瀏覽器。</footer>
+</div>
+
+<div class="ovl" id="ovl" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtT=t=>{const d=new Date(t);return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const usd=n=>'US$'+(+n||0).toFixed((+n||0)>=1?2:4);
+const cut=(s,n=6000)=>{s=String(s||'');return s.length>n?s.slice(0,n)+'…（以下省略）':s};
+const est=s=>Math.ceil(String(s||'').length*0.9);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PROV={gpt:{name:'GPT',color:'#35d0b0'},gemini:{name:'Gemini',color:'#8aa3ff'},claude:{name:'Claude',color:'#f0956a'}};
+const PIDS=Object.keys(PROV);
+const KIND={work:'執行',plan:'規劃',review:'審查',speak:'發言',summary:'結論'};
+const STN={idle:'待命',working:'工作中',meeting:'開會中',review:'審查中',done:'完成',error:'出錯'};
+const TSN={queued:'排隊中',running:'進行中',waiting:'等你決定',done:'完成',failed:'失敗'};
+const SKEY='aipo_data_v1',KKEY='aipo_keys_v1';
+const DSTAFF=()=>[
+ {id:'gpt',name:'GPT',engine:'gpt',role:'技術長，負責技術方案和把事情做出來',color:'#35d0b0',look:'gpt',room:'GPT 辦公室',meet:true},
+ {id:'gemini',name:'Gemini',engine:'gemini',role:'研究長，負責分析、整理觀點和檢查盲點',color:'#8aa3ff',look:'gemini',room:'Gemini 辦公室',meet:true},
+ {id:'claude',name:'Claude',engine:'claude',role:'策略長，負責整體策略、寫作把關和深入思考',color:'#f0956a',look:'cl',room:'Claude 辦公室',meet:true},
+ {id:'cha',name:'小查',engine:'gemini',role:'研究員，負責查資料、市場與競品研究',color:'#ff9f6b',look:'r1',room:'研究室',meet:true},
+ {id:'ma',name:'阿碼',engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10,role:'工程師，負責寫程式、做雛形和技術細節',color:'#ffd23f',look:'r2',room:'工程室',meet:false},
+ {id:'jian',name:'小檢',engine:'gpt',role:'品管，負責審查成果、找出錯誤和風險',color:'#7be07b',look:'r3',room:'品管室',meet:false},
+ {id:'xie',name:'阿寫',engine:'gpt',role:'文案，負責寫文章、簡報和對外說明',color:'#ff7bc4',look:'r4',room:'文案室',meet:false}];
+const DEF=()=>({projects:[{id:'p0',name:'日常事務',desc:'',created:Date.now()}],tasks:[],log:[],usage:{gpt:{in:0,out:0,cost:0,calls:0},gemini:{in:0,out:0,cost:0,calls:0},claude:{in:0,out:0,cost:0,calls:0},daily:{},staff:{}},memory:[],decisions:[],override:{},cur:'p0',mv:3,staff:DSTAFF(),
+settings:{models:{gpt:'gpt-4.1-mini',gemini:'gemini-3.5-flash-lite',claude:'claude-haiku-5-5'},coordModel:'claude-sonnet-5-5',price:{gpt:{in:0.4,out:1.6},gemini:{in:0.3,out:2.5},claude:{in:0.1,out:0.5},coord:{in:2,out:10}},roles:{},coordinator:'claude',approvePlan:false,budget:1,rounds:2,forceDemo:false}});
+let S,K={};
+function load(){
+  try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){S=null}
+  const d=DEF();
+  if(!S||typeof S!=='object')S=d;
+  else{
+    const oldMv=+S.mv||0;
+    for(const k in d)if(S[k]===undefined)S[k]=d[k];
+    for(const k in d.settings)if(S.settings[k]===undefined)S.settings[k]=d.settings[k];
+    for(const k of ['models','price'])for(const a in d.settings[k])if(S.settings[k][a]===undefined)S.settings[k][a]=d.settings[k][a];
+    for(const a of PIDS)if(!S.usage[a])S.usage[a]=d.usage[a];
+    if(!S.usage.daily)S.usage.daily={};if(!S.usage.staff)S.usage.staff={};
+    if(!S.projects.length)S.projects=d.projects;
+    if(/^(models\/)?gemini-2\.5-flash$/.test(String(S.settings.models.gemini).trim()))S.settings.models.gemini=d.settings.models.gemini;
+    if(!Array.isArray(S.staff)||!S.staff.length)S.staff=d.staff;
+    for(const ds of d.staff)if(!S.staff.some(x=>x.id===ds.id))S.staff.push(ds);
+    const r=S.settings.roles||{};for(const id of ['gpt','gemini'])if(r[id]&&!/^(技術長，負責寫程式、技術方案和把事情做出來|研究長，負責查資料、分析市場、整理觀點和檢查盲點)$/.test(r[id])){const s=S.staff.find(x=>x.id===id);if(s)s.role=r[id]}
+    S.settings.roles={};
+    if(oldMv<2){const st0=S.settings;if(st0.coordinator==='gemini')st0.coordinator='claude';if(st0.models.claude==='claude-opus-5-5')st0.models.claude='claude-haiku-5-5';const pc=st0.price.claude;if(+pc.in===4&&+pc.out===20)st0.price.claude={in:0.1,out:0.5};S.mv=2}
+    if(oldMv<3){const ma=S.staff.find(x=>x.id==='ma'),ji=S.staff.find(x=>x.id==='jian');if(ma&&ma.engine==='gpt'&&!ma.model)Object.assign(ma,{engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10});if(ji&&ji.engine==='gemini'&&!ji.model)ji.engine='gpt';S.mv=3}
+    if(!S.staff.some(x=>x.id===S.settings.coordinator))S.settings.coordinator='claude';
+  }
+  try{K=JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){K={}}
+}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function saveK(){try{localStorage.setItem(KKEY,JSON.stringify(K))}catch(e){}}
+load();
+const st=id=>S.staff.find(x=>x.id===id);
+const ag=id=>id==='boss'?{name:'董事長',color:'#ffb547'}:id==='sys'?{name:'系統',color:'#aaa6da'}:(st(id)||{name:id,color:'#aaa6da'});
+const nm=id=>ag(id).name;
+const engOf=id=>{const e=(st(id)||{}).engine;return PROV[e]?e:'gpt'};
+const modelEng=m=>/^(models\/)?gemini/i.test(m)?'gemini':/^claude/i.test(m)?'claude':'gpt';
+const KNOWNP={'claude-opus-5-5':[4,20],'claude-sonnet-5-5':[2,10],'claude-haiku-5-5':[0.1,0.5]};
+const staffModel=sid=>{const s=st(sid);const m=s&&String(s.model||'').trim();return m&&modelEng(m)===engOf(sid)?m:null};
+const staffPrice=sid=>{const s=st(sid),m=staffModel(sid);if(!m)return null;if((+s.pin||0)+(+s.pout||0)>0)return{in:+s.pin||0,out:+s.pout||0};const k=KNOWNP[m];return k?{in:k[0],out:k[1]}:null};
+const coordModelFor=sid=>{const m=String(S.settings.coordModel||'').trim();return m&&modelEng(m)===engOf(sid)?m:null};
+
+const HOSTED=(()=>{try{const framed=window.top!==window.self;const anc=location.ancestorOrigins?[...location.ancestorOrigins].join(' '):'';return !!window.claude||/claude|anthropic/i.test(location.hostname)||(framed&&/claude|anthropic/i.test(document.referrer+' '+anc))}catch(e){return true}})();
+const isDemo=p=>HOSTED||S.settings.forceDemo||!K[p];
+
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
+
+/* ---------- log, usage ---------- */
+function log(a,kind,text,taskId){S.log.unshift({at:Date.now(),a,kind,text:String(text||'').slice(0,600),taskId});if(S.log.length>600)S.log.length=600;save();renderTicker();if(cur==='log')renderLog()}
+function addUsage(sid,tin,tout,demo,pr0){const p=engOf(sid),pr=pr0||S.settings.price[p];const cost=demo?0:(tin*(+pr.in||0)+tout*(+pr.out||0))/1e6;const u=S.usage[p];u.in+=tin;u.out+=tout;u.cost+=cost;u.calls++;const su=S.usage.staff[sid]||(S.usage.staff[sid]={calls:0,tokens:0,cost:0});su.calls++;su.tokens+=tin+tout;su.cost+=cost;const k=dayKey();const d=S.usage.daily[k]||(S.usage.daily[k]={});d[p]=(d[p]||0)+cost;save();renderHeader();return cost}
+const daySum=d=>d?PIDS.reduce((s,p)=>s+(d[p]||0),0):0;
+const todayCost=()=>daySum(S.usage.daily[dayKey()]);
+
+/* ---------- decisions ---------- */
+const waiters={};
+function ask(type,text,task){const d={id:uid(),type,text,taskId:task.id,status:'open',at:Date.now()};S.decisions.unshift(d);if(S.decisions.length>200)S.decisions.length=200;task.status='waiting';save();log('boss','待裁示',text,task.id);renderAll();toast('有一件事等你在「董事長決策」裡拍板');return new Promise(r=>waiters[d.id]=r).then(ok=>{task.status='running';save();renderAll();return ok})}
+function decide(id,ok){const d=S.decisions.find(x=>x.id===id);if(!d||d.status!=='open')return;d.status=ok?'ok':'no';d.doneAt=Date.now();save();log('boss',ok?'核准':'否決',d.text,d.taskId);const w=waiters[id];delete waiters[id];renderAll();if(w)w(ok)}
+async function gate(task){const b=+S.settings.budget||0;if(b>0&&todayCost()>=b&&!S.override[dayKey()]){const ok=await ask('budget',`今天的 API 費用已到上限 ${usd(b)}，要讓「${task.title}」繼續用 API 嗎？核准後今天就不再問。`,task);if(!ok)throw new Error('董事長否決：今天的預算已用完');S.override[dayKey()]=true;save()}}
+
+/* ---------- models ---------- */
+function demo(sid,kind,task){
+  const n=nm(sid),t=task?task.title:'',s=st(sid);
+  if(kind==='plan'){const o=S.staff.filter(x=>x.id!==sid);const a=(st('cha')||o[0]).id,b=(st('ma')||o[1]||o[0]).id;return JSON.stringify({plan:'先研究再動手，最後整合給董事長。',steps:[{agent:a,title:'蒐集背景與重點',instruction:`整理「${t}」需要知道的背景、選項和風險。`},{agent:b,title:'做出可執行方案',instruction:'根據研究結果，寫出具體步驟或第一版成果。'}]})}
+  if(kind==='speak')return `（示範發言）我是${s?s.role.split('，')[0]:''} ${n}。關於「${t}」，我覺得先把目標講清楚，再挑一個最小的版本試做。`;
+  if(kind==='review')return '（示範審查）我看過同事的成果了。\n優點：結構清楚，步驟可以照著做。\n問題：缺少時程和負責人。\n建議：每一步加上預計完成時間。\n結論：需修改';
+  if(kind==='summary')return '（示範結論）\n結論：先做最小可行版本，一週後檢查。\n重點：\n1. 研究員整理參考資料\n2. 工程師做出第一版\n3. 董事長確認方向';
+  return `（示範回覆，${PROV[engOf(sid)].name} 還沒接上金鑰）\n我是 ${n}，收到任務「${t}」。\n\n1. 先釐清目標和成功的樣子\n2. 列出兩三個可行做法，比較成本\n3. 挑一個先試做，約好檢查點\n\n到「設定」填入金鑰後，我就會用真正的 ${PROV[engOf(sid)].name} 回答你。`;
+}
+const claudeH=()=>({'x-api-key':K.claude,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'});
+async function rawCall(p,system,user,json,model){
+  const m=String(model||S.settings.models[p]||'').trim();let r,j=null;
+  try{
+    if(p==='gpt')r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+K.gpt},body:JSON.stringify(Object.assign({model:m,messages:[{role:'system',content:system},{role:'user',content:user}]},json?{response_format:{type:'json_object'}}:{}))});
+    else if(p==='claude'){const fb=/^claude-(fable-5-[12]|opus-5(-5)?|sonnet-5-5)$/.test(m);r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign({'content-type':'application/json'},claudeH(),fb?{'anthropic-beta':'server-side-fallback-2026-07-01'}:{}),body:JSON.stringify(Object.assign({model:m,max_tokens:16000,system,messages:[{role:'user',content:user}]},fb?{fallbacks:'default'}:{}))})}
+    else r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.replace(/^models\//,''))}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.gemini},body:JSON.stringify(Object.assign({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]},json?{generationConfig:{responseMimeType:'application/json'}}:{}))});
+  }catch(e){throw new Error(`連不到 ${PROV[p].name} 的 API。如果你是在 claude.ai 裡開這個頁面，外部連線會被擋住，請改用檔案版開啟；不然請檢查網路。`)}
+  try{j=await r.json()}catch(e){}
+  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';throw new Error(`${PROV[p].name} 回傳錯誤（${r.status}）：${msg}`+(r.status===404?'。請到「設定」按「載入可用模型」換一個模型。':''))}
+  let text,tin,tout;
+  if(p==='gpt'){text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';const u=j.usage||{};tin=u.prompt_tokens||est(system+user);tout=u.completion_tokens||est(text)}
+  else if(p==='claude'){text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text||'').join('');if(!text&&j.stop_reason==='refusal')throw new Error('Claude 婉拒了這個請求，可以換個說法再試');const u=j.usage||{};tin=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0)||est(system+user);tout=u.output_tokens||est(text)}
+  else{const c=j.candidates&&j.candidates[0];text=((c&&c.content&&c.content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');if(!text&&j.promptFeedback&&j.promptFeedback.blockReason)throw new Error('Gemini 沒有回答：'+j.promptFeedback.blockReason);const u=j.usageMetadata||{};tin=u.promptTokenCount||est(system+user);tout=(u.candidatesTokenCount||est(text))+(u.thoughtsTokenCount||0)}
+  if(!text)throw new Error(`${PROV[p].name} 回了空白內容`);
+  return{text,tin,tout,model:m};
+}
+async function callModel(sid,system,user,kind,task,coord){
+  await gate(task);
+  const cm=coord?coordModelFor(sid):null,sm=cm?null:staffModel(sid);
+  if(isDemo(engOf(sid))){await sleep(reduce?300:900+Math.random()*1400);const text=demo(sid,kind,task);const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true}}
+  const r=await rawCall(engOf(sid),system,user,kind==='plan',cm||sm);
+  return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,cm?S.settings.price.coord:sm?staffPrice(sid):null),demo:false});
+}
+function sys(sid,t){
+  const s=st(sid),p=S.projects.find(x=>x.id===t.projectId);
+  const mem=S.memory.filter(m=>m.on).slice(0,30).map(m=>'- '+m.text).join('\n');
+  const mates=S.staff.filter(x=>x.id!==sid).map(x=>`${x.name}（${x.role.split('，')[0]}）`).join('、');
+  return [`你是「${s.name}」，在一間 AI 公司裡擔任${s.role}。公司的董事長是你的老闆，你直接為董事長工作；你的同事有：${mates}。`,
+  '請一律用繁體中文回答，具體、可執行，不講空話。',
+  p?`目前專案：${p.name}${p.desc?'。專案說明：'+p.desc:''}`:'',
+  mem?'公司記憶（之前確認過的事實和決定）：\n'+mem:'',
+  '如果有值得公司長期記住的事實或決定，請在最後另起一行，以「【記憶】」開頭寫下，最多兩條；沒有就不要寫。'].filter(Boolean).join('\n');
+}
+function harvest(text,a,t){
+  const ls=String(text).split('\n').map(l=>l.trim()).filter(l=>l.startsWith('【記憶】')).slice(0,2);let n=0;
+  for(const l of ls){const v=l.replace('【記憶】','').replace(/^[:：\s]+/,'').trim().slice(0,200);if(v&&!S.memory.some(m=>m.text===v)){S.memory.unshift({id:uid(),text:v,at:Date.now(),src:a,on:true});n++;log(a,'記憶',v,t.id)}}
+  if(n){save();if(cur==='memory')renderMemory()}
+}
+
+/* ---------- staff state ---------- */
+const A={};
+function ensureA(){for(const s of S.staff)if(!A[s.id])A[s.id]={loc:'own',state:'idle',task:'',last:0}}
+ensureA();
+function go(a,loc){A[a].loc=loc;renderRoster();return sleep(reduce?0:350)}
+function setA(a,state,task){const g=A[a];g.state=state;if(task!==undefined)g.task=task;g.last=Date.now();renderRoster()}
+
+/* ---------- pixel art ---------- */
+function R(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)}
+const PAL={k:'#0d0b1a',s:'#f2c7a0',e:'#1b1530',m:'#b5584f',w:'#f4f4ff',p:'#2b2f4f',g:'#0d0b1a'};
+const LOOK={
+ gpt:{h:'#1d2340',c:'#2fb89c',t:'#14524a',rows:['...hhhh...','..hhhhhh..','.hhhhhhhh.','.hssssssh.','.sgessegs.','.ssssssss.','..ssmmss..','...ssss...','.cccwwccc.','ccccwwcccc','sccctccccs','scccttcccs','.pppppppp.']},
+ gemini:{h:'#6a49c0',c:'#6f8cff',t:'#ffd23f',rows:['..hh..hh..','.hhhhhhhh.','hhhhhhhhhh','hhsssssshh','hseesseesh','hssssssssh','hhssmmsshh','hh.ssss.hh','h.cctccc.h','.cccccccc.','sccccccccs','sccccccccs','.pppppppp.']},
+ boss:{h:'#3a2a1a',c:'#e8a53a',t:'#8c2433',rows:['...hhhh...','..hhhhhh..','.hhhhhhhh.','.hssssssh.','.sesssses.','.ssssssss.','..ssmmss..','...ssss...','.cccwwccc.','ccccwtcccc','sccccccccs','sccccccccs','.pppppppp.']},
+ cl:{h:'#5a3020',c:'#e07a4a',t:'#fff1e0',rows:['...hhhh...','..hhhhhh..','.hhhhhhhh.','.hhsssshh.','.sesssses.','.ssssssss.','..ssmmss..','...ssss...','.ccttttcc.','cccccccccc','scccttcccs','sccccccccs','.pppppppp.']},
+ r1:{h:'#3a2414',c:'#ff8a4c',t:'#fff3e0',rows:['...hhhh...','..hhhhhhh.','.hhhhhhhhh','.hsssssshh','.sessssesh','.ssssssss.','..ssmmss..','...ssss...','.cccccccc.','cccccccccc','scctcctccs','sccccccccs','.pppppppp.']},
+ r2:{h:'#141414',c:'#f2c230',t:'#e03a5a',rows:['..tttttt..','.thhhhhht.','thhhhhhhht','thssssssht','.sesssses.','.ssssssss.','..ssmmss..','...ssss...','.cccwwccc.','cccccccccc','sccccccccs','sccccccccs','.pppppppp.']},
+ r3:{h:'#7a3a2a',c:'#3fae54',t:'#205a2a',rows:['..hhhhhh..','.hhhhhhhh.','hhhhhhhhhh','hhsssssshh','hsgessegsh','hssssssssh','h.ssmmss.h','...ssss...','.cctcctcc.','cccccccccc','sccccccccs','sccccccccs','.pppppppp.']},
+ r4:{h:'#d46ab8',c:'#4f7fd6',t:'#ffffff',rows:['.h.hh.hh..','hhhhhhhhhh','hhhhhhhhhh','hhsssssshh','.sesssses.','.ssssssss.','..ssmmss..','...ssss...','.cccttccc.','cccccccccc','sccccccccs','sccccccccs','.pppppppp.']}};
+function spr(c,look,x,y,f=0){const d=LOOK[look]||LOOK.gpt;const rows=d.rows.concat(f?['..pp..pp..','..kk..kk..']:['.pp....pp.','.kk....kk.']);rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const ch=r[i];if(ch==='.')continue;c.fillStyle=d[ch]||PAL[ch];c.fillRect(Math.round(x)+i,Math.round(y)+j,1,1)}})}
+function floor(c,w,h,a,b,top=8){for(let i=0;i<w;i+=4)for(let j=top;j<h;j+=4)R(c,i,j,4,4,((i+j)/4)%2?a:b)}
+function walls(c,w,h,wall){R(c,0,0,w,8,wall);R(c,0,7,w,1,'#05040f');R(c,0,0,w,1,'#ffffff22')}
+function win(c,x,y){R(c,x,y,8,5,'#0d0b1a');R(c,x+1,y+1,6,3,'#79c8ff');R(c,x+1,y+1,6,1,'#b9e6ff');R(c,x+4,y+1,1,3,'#0d0b1a')}
+function shelf(c,x,y,w){R(c,x,y,w,6,'#3b2614');const cl=['#e85d5d','#ffd23f','#5bc0ff','#7be07b','#d38cff','#ff9f43'];for(let i=0;i<w-2;i+=2){R(c,x+1+i,y+1,1,2,cl[(i/2)%6]);R(c,x+1+i,y+4,1,1,cl[(i/2+3)%6])}}
+function plant(c,x,y){R(c,x+1,y,3,2,'#3fae54');R(c,x,y+1,5,2,'#2f8f44');R(c,x+1,y+3,3,3,'#a3562f')}
+function desk(c,x,y,w,col,lit,t){for(const mx of [x+1,x+w-6]){R(c,mx,y-5,5,4,'#0d0b1a');R(c,mx+1,y-4,3,2,lit?((t/220|0)%2?'#7cf4ff':'#4fd8ff'):'#26305a')}R(c,x,y,w,5,col);R(c,x,y,w,1,'#ffffff40');R(c,x,y+4,w,1,'#00000066')}
+function bubble(c,x,y,t,state){
+  if(state==='working'||state==='review'||state==='meeting'){const b=(t/300|0)%3;R(c,x+1,y-7,9,5,'#f4f4ff');R(c,x+3,y-2,2,1,'#f4f4ff');for(let k=0;k<3;k++)R(c,x+2+k*3,y-5,1,1,k<=b?'#0d0b1a':'#c9c9e0')}
+  else if(state==='done'){R(c,x+4,y-7,3,5,'#73e083');R(c,x+5,y-6,1,2,'#0b2a10');R(c,x+5,y-3,1,1,'#0b2a10')}
+  else if(state==='error'){R(c,x+4,y-7,3,5,'#ff6b7d');R(c,x+5,y-6,1,2,'#fff');R(c,x+5,y-3,1,1,'#fff')}
+}
+const TH={claude:['#6a3a26','#74422c','#4a2818'],gpt:['#1e5a55','#23645e','#153f3b'],gemini:['#383b8a','#3f4396','#272a66'],cha:['#6a3d2a','#744430','#4a2a1c'],ma:['#2f3a52','#35425c','#20283a'],jian:['#2f5a35','#35643c','#203f27'],xie:['#5a2e4e','#633456','#40203a']};
+function staffRoom(c,s,t){
+  const th=TH[s.id]||['#333a5a','#394063','#232840'];floor(c,40,34,th[0],th[1]);walls(c,40,34,th[2]);win(c,3,1);shelf(c,28,1,10);plant(c,34,26);
+  const g=A[s.id],here=g.loc==='own',lit=here&&(g.state==='working'||g.state==='review');
+  if(here){const y=11+(lit&&!reduce?((t/260|0)%2):0);spr(c,s.look,15,y);if(g.state!=='idle')bubble(c,15,11,t,g.state)}
+  desk(c,9,24,22,'#3c4a5e',lit,t);
+}
+function bossRoom(c,t){floor(c,40,34,'#7a5a22','#84632a');walls(c,40,34,'#553f16');win(c,2,1);win(c,11,1);R(c,26,1,12,5,'#ffd23f');R(c,27,2,10,3,'#c99a10');
+  R(c,30,22,8,7,'#8c2433');R(c,30,22,8,2,'#b33444');spr(c,'boss',12,11+(reduce?0:(t/900|0)%2));
+  for(const s of S.staff)if(A[s.id]&&A[s.id].loc==='boss'){spr(c,s.look,1,15);bubble(c,1,15,t,A[s.id].state)}
+  R(c,6,24,22,5,'#6b3e1c');R(c,6,24,22,1,'#ffffff40');R(c,15,22,3,2,'#ffd23f')}
+function meetRoom(c,w,t){floor(c,w,34,'#5a2e3e','#633446');walls(c,w,34,'#3e1f2b');plant(c,2,26);plant(c,w-7,26);
+  const at=S.staff.filter(s=>A[s.id]&&A[s.id].loc==='meet');const tw=Math.min(w-24,Math.max(30,at.length*14));const tx=(w-tw)/2;
+  at.forEach((s,i)=>{const x=tx+4+i*((tw-10)/Math.max(1,at.length-1||1));const x2=at.length===1?w/2-5:x;spr(c,s.look,x2,12);bubble(c,x2,12,t,A[s.id].state)});
+  for(let i=0;i<3;i++){R(c,tx+6+i*(tw-16)/2,29,4,3,'#4a3a7a')}
+  R(c,tx,24,tw,5,'#7a4a24');R(c,tx,24,tw,1,'#9a6334')}
+function fnRoom(c,id,t){
+  const th={tasks:['#5a5420','#645d26','#3f3a14'],memory:['#3a3760','#423f6c','#28264a'],server:['#1f4a3a','#245442','#163528'],usage:['#5a4a1e','#645224','#3f3414'],log:['#3a3a4a','#424254','#282834'],projects:['#24436f','#294b7a','#162b49'],staff:['#4a2e5a','#533464','#33203f']}[id];
+  floor(c,40,34,th[0],th[1]);walls(c,40,34,th[2]);
+  if(id==='tasks'){R(c,5,10,30,14,'#a0703c');R(c,6,11,28,12,'#c48a4c');const cols={queued:'#5bc0ff',running:'#ffd23f',waiting:'#ff6b7d',done:'#7be07b',failed:'#d38cff'};S.tasks.slice(0,12).forEach((x,i)=>R(c,7+(i%6)*4+(i>5?1:0),12+(i/6|0)*5,3,3,cols[x.status]||'#fff'));plant(c,34,26)}
+  if(id==='memory'){for(let k=0;k<2;k++){shelf(c,6,11+k*8,28)}const n=Math.min(14,S.memory.length);for(let i=0;i<n;i++)R(c,7+i*2,27,1,3,['#ffd23f','#5bc0ff','#ff9f43'][i%3]);plant(c,34,26)}
+  if(id==='server'){for(let k=0;k<3;k++){R(c,6+k*10,10,7,20,'#121626');for(let y=12;y<28;y+=3){const p=PIDS[k];const on=!isDemo(p);R(c,7+k*10,y,2,1,on?((((t/300|0)+y+k)%4)?'#73e083':'#2f8f44'):'#555a7a');R(c,10+k*10,y,2,1,'#2b3250')}}}
+  if(id==='usage'){R(c,4,10,20,10,'#e9e9f5');let px=5,py=18;const d=[];for(let i=6;i>=0;i--){const dd=new Date();dd.setDate(dd.getDate()-i);d.push(daySum(S.usage.daily[dayKey(dd)]))}const mx=Math.max(1e-9,...d);d.forEach((v,i)=>{const y=18-Math.round(v/mx*6);R(c,5+i*3,y,2,18-y+1,'#3fae54')});for(let k=0;k<3;k++){R(c,28,28-k*2,6,2,'#ffd23f');R(c,28,28-k*2,6,1,'#fff3a0')}R(c,26,22,10,2,'#c99a10')}
+  if(id==='log'){for(let k=0;k<3;k++){R(c,4+k*9,12,7,18,'#5a5e78');R(c,5+k*9,14,5,1,'#2b2f4f');R(c,5+k*9,20,5,1,'#2b2f4f');R(c,5+k*9,26,5,1,'#2b2f4f')}R(c,31,18,6,8,'#f4f4ff');for(let y=19;y<25;y+=2)R(c,32,y,4,1,'#9aa0c0')}
+  if(id==='projects'){R(c,4,20,32,6,'#7a4a24');R(c,4,20,32,1,'#9a6334');const cl=['#ffd23f','#5bc0ff','#ff7bc4','#7be07b'];S.projects.slice(0,4).forEach((p,i)=>{R(c,6+i*7,15,6,5,cl[i%4]);R(c,6+i*7,14,3,1,cl[i%4])});win(c,3,1);plant(c,34,26)}
+  if(id==='staff'){R(c,6,11,28,9,'#e9e9f5');S.staff.forEach((s,i)=>R(c,8+i*4,13,3,5,s.color));R(c,10,24,20,5,'#6b3e1c');R(c,10,24,20,1,'#ffffff40');plant(c,34,26)}
+}
+/* rooms */
+const ROOMS=[
+ {k:'s',id:'gpt'},{k:'s',id:'gemini'},{k:'s',id:'claude'},{k:'boss',name:'董事長室',go:'decide'},
+ {k:'meet',name:'會議室',w2:true},{k:'s',id:'cha'},{k:'s',id:'ma'},
+ {k:'s',id:'jian'},{k:'s',id:'xie'},{k:'f',id:'tasks',name:'任務室',go:'tasks'},{k:'f',id:'memory',name:'記憶庫',go:'memory'},
+ {k:'f',id:'server',name:'伺服器室',go:'settings',anchor:'keys'},{k:'f',id:'usage',name:'財務室',go:'usage'},{k:'f',id:'projects',name:'專案室',go:'projects'},{k:'f',id:'staff',name:'人事室',go:'settings',anchor:'staffEdit'}];
+const cvs=[];
+function buildHQ(){
+  const hq=$('#hq');hq.innerHTML=ROOMS.map((r,i)=>`<button class="room ${r.w2?'w2':''}" data-act="room" data-id="${i}" aria-label="${esc(roomName(r))}"><canvas width="${r.w2?84:40}" height="34"></canvas>${r.k==='meet'?'<span class="wb"></span>':''}<span class="rn"></span><span class="rs"></span></button>`).join('');
+  cvs.length=0;hq.querySelectorAll('.room').forEach((b,i)=>cvs.push({b,c:b.querySelector('canvas').getContext('2d'),r:ROOMS[i],rn:b.querySelector('.rn'),rs:b.querySelector('.rs'),wb:b.querySelector('.wb')}));
+  labelHQ();
+}
+function roomName(r){if(r.k==='s'){const s=st(r.id);return s?s.room:''}return r.name}
+function labelHQ(){
+  const open=S.decisions.filter(d=>d.status==='open').length;
+  const active=S.tasks.filter(t=>t.status==='running'||t.status==='queued'||t.status==='waiting').length;
+  const run=S.tasks.find(t=>t.status==='running'||t.status==='waiting');
+  for(const v of cvs){const r=v.r;let name=roomName(r),tag='',cls='';
+    if(r.k==='s'){const s=st(r.id),g=A[r.id];name=s.room;
+      if(g.loc==='meet'){tag='開會中';cls='meeting'}else if(g.loc==='boss'){tag='報告中';cls='meeting'}
+      else if(g.state==='idle'){tag=isDemo(s.engine)?'示範':'已連線';cls=isDemo(s.engine)?'':'on'}
+      else{tag=STN[g.state];cls=g.state}}
+    else if(r.k==='boss'){tag=open?`${open} 件待決`:'董事長';cls=open?'alert':''}
+    else if(r.k==='meet'){const n=S.staff.filter(s=>A[s.id].loc==='meet').length;tag=n?`${n} 人`:'空';cls=n?'meeting':'';v.wb.textContent=n&&run?'會議中：'+run.title:'目前沒有會議'}
+    else if(r.id==='tasks'){tag=active?`${active} 件進行`:`${S.tasks.length} 件`;cls=active?'working':''}
+    else if(r.id==='memory'){tag=`${S.memory.filter(m=>m.on).length} 條`}
+    else if(r.id==='server'){const n=PIDS.filter(p=>!isDemo(p)).length;tag=n===PIDS.length?'全部連線':n?`${n} 家連線`:'示範';cls=n?'on':''}
+    else if(r.id==='usage'){tag=usd(todayCost())}
+    else if(r.id==='log'){tag=S.log[0]?hm(S.log[0].at):'—'}
+    else if(r.id==='projects'){tag=`${S.projects.length} 個`}
+    else if(r.id==='staff'){tag=`${S.staff.length} 人`}
+    v.rn.textContent=name;v.rs.textContent=tag;v.rs.className='rs '+cls;v.b.setAttribute('aria-label',name+'，'+tag)}
+}
+let lastDraw=0;
+function tick(t){
+  if(t-lastDraw>110){lastDraw=t;
+    for(const v of cvs){const c=v.c,r=v.r;c.clearRect(0,0,c.canvas.width,c.canvas.height);
+      if(r.k==='s')staffRoom(c,st(r.id),t);else if(r.k==='boss')bossRoom(c,t);else if(r.k==='meet')meetRoom(c,84,t);else fnRoom(c,r.id,t)}}
+  requestAnimationFrame(tick)}
+
+/* ---------- task engine ---------- */
+let openId=null;
+function addStep(t,a,kind,text,r){t.steps.push({a,kind,text,at:Date.now(),tin:r?r.tin:0,tout:r?r.tout:0,cost:r?r.cost:0,demo:!!(r&&r.demo),model:r&&r.model||''});t.updated=Date.now();save();if(openId===t.id)renderModal()}
+async function work(a,t,kind,user,loc,label){
+  if(!st(a))throw new Error('找不到這位員工');
+  await go(a,loc);
+  setA(a,kind==='speak'?'meeting':kind==='review'?'review':'working',label);
+  log(a,KIND[kind],label,t.id);
+  const r=await callModel(a,sys(a,t),user,kind,t,(kind==='plan'||kind==='summary')&&a===S.settings.coordinator);
+  addStep(t,a,kind,r.text,r);
+  if(kind!=='plan'){harvest(r.text,a,t);log(a,KIND[kind]+'完成',r.text.replace(/\s+/g,' ').slice(0,140),t.id)}
+  setA(a,'done',label);return r;
+}
+function staffList(){return S.staff.map(s=>`${s.id}（${s.name}，${s.role}）`).join('、')}
+function matchStaff(v,fb){v=String(v||'').trim();const s=S.staff.find(x=>x.id===v)||S.staff.find(x=>x.name===v)||S.staff.find(x=>v&&(v.includes(x.name)||v.toLowerCase().includes(x.id)));return s?s.id:fb}
+function parsePlan(txt,c,t){
+  try{const m=String(txt).match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);const steps=(j.steps||[]).filter(s=>s&&s.title).slice(0,4).map(s=>({agent:matchStaff(s.agent,c),title:String(s.title).slice(0,60),instruction:String(s.instruction||s.title).slice(0,800)}));if(steps.length)return{plan:String(j.plan||'依序完成子任務').slice(0,200),steps}}catch(e){}
+  return{plan:'總管沒有給出看得懂的計畫，改由總管自己處理。',steps:[{agent:c,title:t.title,instruction:t.prompt}]};
+}
+function reviewerFor(a){if(st('jian')&&a!=='jian')return 'jian';const e=engOf(a);const o=['claude','gemini','gpt'].find(x=>x!==a&&st(x)&&engOf(x)!==e);return o||(a==='gpt'?'gemini':'gpt')}
+async function direct(a,t){
+  const r=await work(a,t,'work',`董事長交辦的任務：\n${t.prompt}`,'own',t.title);t.result=r.text;
+  if(t.review){const o=reviewerFor(a);const rv=await work(o,t,'review',`董事長的任務：\n${t.prompt}\n\n${nm(a)} 的成果：\n${cut(r.text)}\n\n請審查這份成果：指出優點、問題和具體修改建議，最後一行寫「結論：通過」或「結論：需修改」。`,'own','審查：'+t.title);t.result=r.text+`\n\n——— ${nm(o)} 的審查 ———\n`+rv.text}
+}
+const RUN={
+  one:t=>direct(t.assignee,t),
+  gpt:t=>direct('gpt',t),
+  gemini:t=>direct('gemini',t),
+  async auto(t){
+    const c=S.settings.coordinator;
+    const pr=await work(c,t,'plan',`董事長的任務：\n${t.prompt}\n\n請你擔任總管，把這個任務拆成 2 到 4 個子任務，分給最適合的員工，照執行順序排好。員工代號與職位：${staffList()}。只輸出 JSON，不要其他文字，格式：{"plan":"一句話說明做法","steps":[{"agent":"員工代號","title":"子任務名稱","instruction":"具體要做什麼"}]}`,'meet','規劃：'+t.title);
+    await go(c,'own');
+    const plan=parsePlan(pr.text,c,t);t.plan=plan;save();
+    log(c,'分派計畫',plan.plan+'｜'+plan.steps.map(x=>nm(x.agent)+'：'+x.title).join('、'),t.id);
+    if(S.settings.approvePlan){const ok=await ask('plan',`總管對「${t.title}」的分派計畫：${plan.plan}\n`+plan.steps.map((x,i)=>`${i+1}. ${nm(x.agent)}：${x.title}`).join('\n'),t);if(!ok)throw new Error('董事長否決了分派計畫')}
+    let prev='';
+    for(const [i,x] of plan.steps.entries()){const r=await work(x.agent,t,'work',`董事長的總任務：\n${t.prompt}\n\n你負責的子任務（第 ${i+1}/${plan.steps.length} 步）：${x.title}\n${x.instruction}${prev?'\n\n前面同事的成果：\n'+cut(prev,5000):''}`,'own',x.title);prev+=`【${nm(x.agent)}｜${x.title}】\n${r.text}\n\n`}
+    const fin=await work(c,t,'summary',`董事長的任務：\n${t.prompt}\n\n團隊各自的成果：\n${cut(prev,9000)}\n\n請整合成一份給董事長的最終報告：先講結論，再列重點和下一步。`,'boss','向董事長報告');
+    t.result=fin.text;
+  },
+  async meeting(t){
+    const R2=Math.max(1,Math.min(3,+S.settings.rounds||2));
+    let at=S.staff.filter(s=>s.meet).map(s=>s.id);if(at.length<2)at=[...new Set(at.concat(['gpt','gemini']))].slice(0,Math.max(2,at.length));at=at.slice(0,4);
+    for(const a of at){await go(a,'meet');setA(a,'meeting','開會：'+t.title)}
+    let tr='';
+    for(let r=1;r<=R2;r++)for(const a of at){const x=await work(a,t,'speak',`會議主題：\n${t.prompt}\n\n與會者：${at.map(nm).join('、')}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。`,'meet','開會：'+t.title);setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
+    const c=S.settings.coordinator;
+    const fin=await work(c,t,'summary',`會議主題：\n${t.prompt}\n\n完整討論：\n${cut(tr,9000)}\n\n請替這場會議做結論給董事長：共識、還沒解決的分歧、待辦事項（標明負責的員工或董事長）。`,'meet','會議結論');
+    t.result=fin.text;
+  }
+};
+let busy=false;
+async function pump(){
+  if(busy)return;const t=S.tasks.slice().reverse().find(x=>x.status==='queued');if(!t)return;
+  busy=true;t.status='running';t.updated=Date.now();save();renderAll();
+  try{if(!RUN[t.mode])throw new Error('不認得的任務類型');await RUN[t.mode](t);t.status='done';log('sys','完成',t.title,t.id);toast('「'+t.title+'」完成了')}
+  catch(e){t.status='failed';t.error=e.message;log('sys','失敗',`${t.title}：${e.message}`,t.id);for(const a in A)if(['working','review','meeting'].includes(A[a].state))setA(a,'error');toast('任務沒完成，原因在任務看板')}
+  for(const a in A)A[a].loc='own';
+  t.updated=Date.now();save();renderAll();await sleep(300);
+  busy=false;pump();
+}
+function modeName(t){return t.mode==='one'?'交給 '+nm(t.assignee):({gpt:'交給 GPT',gemini:'交給 Gemini',auto:'總管分派',meeting:'召開會議'})[t.mode]||t.mode}
+function newTask(mode){
+  const v=$('#cmd').value.trim();if(!v){toast('先輸入任務內容');$('#cmd').focus();return}
+  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode,assignee:mode==='one'?($('#who').value||'gpt'):null,projectId:$('#proj').value||'p0',review:$('#rev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:''};
+  S.tasks.unshift(t);if(S.tasks.length>300)S.tasks.length=300;S.cur=t.projectId;save();$('#cmd').value='';
+  log('boss','下達任務',`${modeName(t)}：${t.title}`,t.id);renderAll();pump();
+}
+
+/* ---------- rendering ---------- */
+const TABS=[['office','主辦公室'],['tasks','任務看板'],['decide','董事長決策'],['usage','財務與用量'],['log','工作日誌'],['projects','專案'],['memory','公司記憶'],['settings','設定']];
+let cur='office';
+function show(h){if(!TABS.some(x=>x[0]===h))h='office';cur=h;for(const [k] of TABS){$('#v-'+k).hidden=k!==h}renderTabs();renderView();}
+function renderTabs(){const n=S.decisions.filter(d=>d.status==='open').length;$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" data-act="tab" data-id="${k}" ${k===cur?'aria-current="page"':''}>${l}${k==='decide'&&n?`<span class="n">${n}</span>`:''}</button>`).join('')}
+function renderHeader(){const ch=p=>{const d=isDemo(p);return `<span class="chip ${d?'dim':''}"><span class="lat">${PROV[p].name}</span>${d?'示範':'已連線'}</span>`};$('#hchips').innerHTML=PIDS.map(ch).join('')+`<span class="chip y">今天 ${usd(todayCost())}</span>`}
+function projName(id){const p=S.projects.find(x=>x.id===id);return p?p.name:'日常事務'}
+function renderRoster(){
+  ensureA();
+  const t=S.tasks.find(x=>x.status==='running'||x.status==='waiting');
+  $('#roster').innerHTML=S.staff.map(s=>{const g=A[s.id];const where=g.loc==='meet'?'會議室':g.loc==='boss'?'董事長室':s.room;return `<button class="mate" style="--c:${esc(s.color)}" data-act="pick" data-id="${esc(s.id)}"><canvas class="ava" data-l="${esc(s.look)}" width="12" height="12"></canvas><div style="flex:1;min-width:0"><div class="nm"><b>${esc(s.name)}</b><span class="st ${g.state}">${STN[g.state]}</span><span class="chip t ${isDemo(s.engine)?'dim':''}">${PROV[s.engine].name}${staffModel(s.id)&&/sonnet|opus/.test(staffModel(s.id))?' '+(staffModel(s.id).match(/sonnet|opus/)[0].replace(/^./,c=>c.toUpperCase())):''}${isDemo(s.engine)?' 示範':''}</span></div>
+  <div class="kv">${esc(s.role.split('，')[0])} · ${esc(where)}</div><div class="kv">手上：<b>${esc(g.task||'沒有任務')}</b></div><div class="kv">最近活動：${g.last?fmtT(g.last):'還沒開工'}</div></div></button>`}).join('');
+  for(const c of document.querySelectorAll('.ava')){const x=c.getContext('2d');x.fillStyle='#0b0a1d';x.fillRect(0,0,12,12);spr(x,c.dataset.l,1,2)}
+  const q=S.tasks.filter(x=>x.status==='queued').length;$('#qline').textContent=t?`正在處理：${t.title}${q?`，後面還有 ${q} 件排隊`:''}`:(q?`${q} 件排隊中`:'');
+  labelHQ();
+}
+function renderWho(){const w=$('#who'),v=w.value;w.innerHTML=S.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}（${esc(s.role.split('，')[0])}）</option>`).join('');if(v)w.value=v}
+function feedHTML(list){return list.length?list.map(e=>`<li style="--c:${esc(ag(e.a).color)}"><time>${hm(e.at)}</time><span><span class="who">${esc(nm(e.a))}</span> <span class="chip t ${e.kind==='失敗'?'r':e.kind==='待裁示'?'y':'dim'}">${esc(e.kind)}</span></span><span class="tx">${esc(e.text)}</span></li>`).join(''):'<li class="empty">還沒有紀錄。下一道指令吧。</li>'}
+function renderTicker(){$('#ticker').innerHTML=feedHTML(S.log.slice(0,6));labelHQ()}
+function renderLog(){const sel=$('#lf'),f=sel.value;sel.innerHTML='<option value="">全部</option>'+S.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'<option value="boss">董事長</option><option value="sys">系統</option>';sel.value=f;$('#loglist').innerHTML=feedHTML(S.log.filter(e=>!f||e.a===f).slice(0,300))}
+let tf='all';
+function taskCost(t){return t.steps.reduce((s,x)=>s+(x.cost||0),0)}
+function renderTasks(){
+  const F=[['all','全部'],['active','進行中'],['waiting','等你決定'],['done','完成'],['failed','失敗']];
+  $('#tfilter').innerHTML=F.map(([k,l])=>`<button class="btn s ${tf===k?'y':''}" data-act="tf" data-id="${k}">${l}</button>`).join('');
+  const L=S.tasks.filter(t=>tf==='all'||(tf==='active'?(t.status==='running'||t.status==='queued'):t.status===tf));
+  $('#tlist').innerHTML=L.length?L.map(t=>`<div class="task"><div><div class="t">${esc(t.title)}</div><div class="m"><span class="chip t ${t.status==='done'?'':t.status==='failed'?'r':t.status==='waiting'?'y':'b'}">${TSN[t.status]}</span><span>${esc(modeName(t))}</span><span>${esc(projName(t.projectId))}</span><span>${fmtT(t.created)}</span><span>${usd(taskCost(t))}</span></div>${t.error?`<div class="sm" style="color:var(--bad)">${esc(t.error)}</div>`:''}</div><div class="b"><button class="btn s" data-act="open" data-id="${t.id}">查看</button>${t.status==='failed'?`<button class="btn s" data-act="retry" data-id="${t.id}">重試</button>`:''}${t.status==='running'||t.status==='waiting'?'':`<button class="btn s" data-act="delTask" data-id="${t.id}">刪除</button>`}</div></div>`).join(''):'<p class="empty">這裡還沒有任務。</p>';
+}
+function renderModal(){
+  const t=S.tasks.find(x=>x.id===openId);if(!t){closeModal();return}
+  const body=t.steps.map(s=>{let txt=s.text;if(s.kind==='plan'&&t.plan)txt=t.plan.plan+'\n'+t.plan.steps.map((x,i)=>`${i+1}. ${nm(x.agent)}：${x.title}`).join('\n');return `<div class="bub" style="--c:${esc(ag(s.a).color)}"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t ${s.kind==='summary'?'y':s.kind==='review'?'':'b'}">${KIND[s.kind]}</span><span>${hm(s.at)}</span>${s.model?`<span>${esc(s.model)}</span>`:''}<span>${s.tin+s.tout} tokens · ${s.demo?'示範':usd(s.cost)}</span></div><div class="bt">${esc(txt)}</div></div>`}).join('');
+  $('#modal').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="chip ${t.status==='failed'?'r':t.status==='done'?'':'y'}">${TSN[t.status]}</span></div>
+  <p class="sm mut">${esc(modeName(t))} · ${esc(projName(t.projectId))} · ${fmtT(t.created)} · 共 ${usd(taskCost(t))}</p>
+  <div class="bub" style="--c:#ffb547"><div class="bh"><b>董事長</b><span>${hm(t.created)}</span></div><div class="bt">${esc(t.prompt)}</div></div>
+  ${body||'<p class="empty">員工還在處理，請稍等。</p>'}
+  ${t.error?`<p style="color:var(--bad)">${esc(t.error)}</p>`:''}
+  <div class="row" style="margin-top:12px">${t.result?'<button class="btn y" data-act="copyRes">複製最終結果</button>':''}<button class="btn" data-act="close">關閉</button></div>`;
+}
+function openModal(id){openId=id;renderModal();$('#ovl').hidden=false}
+function closeModal(){openId=null;$('#ovl').hidden=true}
+function renderDecide(){
+  const op=S.decisions.filter(d=>d.status==='open');
+  $('#dopen').innerHTML=op.length?op.map(d=>`<div class="dec"><span class="chip y">${d.type==='budget'?'預算':'分派計畫'}</span> <span class="sm mut">${fmtT(d.at)}</span><div class="bt">${esc(d.text)}</div><div class="row"><button class="btn y" data-act="ok" data-id="${d.id}">核准</button><button class="btn" data-act="no" data-id="${d.id}">否決</button><button class="btn s" data-act="open" data-id="${d.taskId}">看任務</button></div></div>`).join(''):'<p class="empty">目前沒有等你決定的事。</p>';
+  const hi=S.decisions.filter(d=>d.status!=='open').slice(0,30);
+  $('#dhist').innerHTML=hi.length?hi.map(d=>`<div class="task"><div><div class="bt sm">${esc(d.text)}</div><div class="m"><span>${fmtT(d.at)}</span></div></div><div class="b"><span class="chip ${d.status==='ok'?'':d.status==='no'?'r':'dim'}">${d.status==='ok'?'核准':d.status==='no'?'否決':'已失效'}</span></div></div>`).join(''):'<p class="empty">還沒有決策紀錄。</p>';
+  const s=S.settings;$('#sApprove').checked=!!s.approvePlan;$('#sBudget').value=s.budget;
+  $('#sCoord').innerHTML=S.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#sCoord').value=s.coordinator;$('#sRounds').value=String(Math.min(3,s.rounds));
+}
+function renderUsage(){
+  const u=S.usage,tot=PIDS.reduce((s,p)=>s+u[p].cost,0),calls=PIDS.reduce((s,p)=>s+u[p].calls,0),tk=PIDS.reduce((s,p)=>s+u[p].in+u[p].out,0);
+  const b=+S.settings.budget||0;
+  $('#ustats').innerHTML=[['今天費用',usd(todayCost()),b?`上限 ${usd(b)}`:'沒有設上限'],['累計費用',usd(tot),'估算值'],['呼叫次數',calls,'含示範'],['總 token',tk.toLocaleString(),'輸入加輸出']].map(([l,v,n])=>`<div class="stat"><div class="l">${l}</div><div class="big">${v}</div><div class="sm mut">${n}</div></div>`).join('');
+  const mx=Math.max(...PIDS.map(p=>u[p].cost),1e-9);
+  $('#uprov').innerHTML=PIDS.map(p=>`<div class="urow"><span class="who" style="--c:${PROV[p].color};font-size:15px">${PROV[p].name}</span><div><div class="bar"><i style="width:${u[p].cost/mx*100}%;background:${PROV[p].color}"></i></div><div class="sm mut">${u[p].calls} 次 · 輸入 ${u[p].in.toLocaleString()} · 輸出 ${u[p].out.toLocaleString()} tokens</div></div><b>${usd(u[p].cost)}</b></div>`).join('');
+  const sm=Math.max(1e-9,...S.staff.map(s=>(u.staff[s.id]||{}).cost||0)),cm=Math.max(1,...S.staff.map(s=>(u.staff[s.id]||{}).calls||0));
+  $('#ustaff').innerHTML=S.staff.map(s=>{const x=u.staff[s.id]||{calls:0,tokens:0,cost:0};const w=tot>0?x.cost/sm*100:x.calls/cm*100;return `<div class="urow"><span class="who" style="--c:${esc(s.color)};font-size:15px">${esc(s.name)}</span><div><div class="bar"><i style="width:${w}%;background:${esc(s.color)}"></i></div><div class="sm mut">${x.calls} 次 · ${x.tokens.toLocaleString()} tokens · 用 ${PROV[s.engine].name}</div></div><b>${usd(x.cost)}</b></div>`}).join('');
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dayKey(d);const v=u.daily[k]||{};days.push([k.slice(5).replace('-','/'),...PIDS.map(p=>v[p]||0)])}
+  const dm=Math.max(1e-9,...days.map(d=>d[1]+d[2]+d[3]));
+  $('#udays').innerHTML=days.map(([k,g,m,c])=>`<div class="urow"><span class="sm">${k}</span><div class="bar"><i style="width:${g/dm*100}%;background:var(--gpt)"></i><i style="width:${m/dm*100}%;background:var(--gem)"></i><i style="width:${c/dm*100}%;background:var(--cla)"></i></div><span class="sm">${usd(g+m+c)}</span></div>`).join('')+'<p class="sm mut"><span style="color:var(--gpt)">■</span> GPT　<span style="color:var(--gem)">■</span> Gemini　<span style="color:var(--cla)">■</span> Claude</p>';
+}
+function renderProjects(){
+  $('#plist').innerHTML=S.projects.map(p=>{const ts=S.tasks.filter(t=>t.projectId===p.id);const c=ts.reduce((s,t)=>s+taskCost(t),0);return `<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(p.name)}</h3>${S.cur===p.id?'<span class="chip y">目前專案</span>':''}</div>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="sm">任務 ${ts.length} 件，完成 ${ts.filter(t=>t.status==='done').length} 件，花費 ${usd(c)}</p>
+  ${ts.slice(0,5).map(t=>`<div class="sm" style="margin:4px 0"><button class="btn s" data-act="open" data-id="${t.id}">${esc(t.title)}</button> <span class="mut">${TSN[t.status]}</span></div>`).join('')}
+  <div class="row" style="margin-top:10px">${S.cur===p.id?'':`<button class="btn s" data-act="curProj" data-id="${p.id}">設為目前專案</button>`}${p.id==='p0'?'':`<button class="btn s" data-act="delProj" data-id="${p.id}">刪除專案</button>`}</div></div>`}).join('');
+}
+function renderProjSel(){$('#proj').innerHTML=S.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===S.cur?'selected':''}>${esc(p.name)}</option>`).join('')}
+function renderMemory(){$('#mlist').innerHTML=S.memory.length?S.memory.map(m=>`<div class="mem ${m.on?'':'off'}"><div><div class="tx">${esc(m.text)}</div><div class="sm mut">${esc(nm(m.src))} · ${fmtT(m.at)}</div></div><div class="row"><button class="btn s" data-act="togMem" data-id="${m.id}">${m.on?'停用':'啟用'}</button><button class="btn s" data-act="delMem" data-id="${m.id}">刪除</button></div></div>`).join(''):'<p class="empty">公司還沒有記憶。</p>'}
+function renderSettings(){
+  const s=S.settings;
+  for(const [id,a,ph] of [['kg','gpt','sk-...'],['km','gemini','AIza...'],['kc','claude','sk-ant-...']]){const el=$('#'+id);el.disabled=HOSTED;el.value='';el.placeholder=K[a]?'已儲存（不顯示內容）':ph}
+  $('#kgs').textContent=K.gpt?'GPT 金鑰已存在這個瀏覽器。':'還沒有 GPT 金鑰。';$('#kms').textContent=K.gemini?'Gemini 金鑰已存在這個瀏覽器。':'還沒有 Gemini 金鑰。';$('#kcs').textContent=K.claude?'Claude 金鑰已存在這個瀏覽器。':'還沒有 Claude 金鑰。';
+  $('#sDemo').checked=!!s.forceDemo;$('#mg').value=s.models.gpt;$('#mm').value=s.models.gemini;$('#mc').value=s.models.claude;$('#mk').value=s.coordModel||'';coordNote();
+  $('#pgi').value=s.price.gpt.in;$('#pgo').value=s.price.gpt.out;$('#pmi').value=s.price.gemini.in;$('#pmo').value=s.price.gemini.out;$('#pci').value=s.price.claude.in;$('#pco').value=s.price.claude.out;$('#pki').value=s.price.coord.in;$('#pko').value=s.price.coord.out;
+  $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型（留空就用這家在上面設定的模型）</label><input data-f="model" spellcheck="false" value="${esc(x.model||'')}" placeholder="${esc(S.settings.models[x.engine]||'')}"><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label></div>`).join('');
+}
+function coordNote(){const c=st(S.settings.coordinator),m=$('#mk').value.trim(),el=$('#mkn');if(!c){el.textContent='';return}const e=c.engine;el.textContent=!m?`留空時，總管 ${c.name} 用一般的 ${PROV[e].name} 模型。`:modelEng(m)===e?`目前總管是 ${c.name}（${PROV[e].name}），規劃和會議結論會用這個模型。`:`這個模型不是 ${PROV[e].name} 的，總管 ${c.name} 會改用一般的 ${PROV[e].name} 模型。要用它，請把總管換成用 ${PROV[modelEng(m)].name} 的員工。`;el.style.color=m&&modelEng(m)!==e?'var(--bad)':''}
+function renderView(){({office:()=>{renderRoster();renderTicker();renderProjSel();renderWho()},tasks:renderTasks,decide:renderDecide,usage:renderUsage,log:renderLog,projects:renderProjects,memory:renderMemory,settings:renderSettings})[cur]()}
+function renderAll(){renderHeader();renderTabs();renderRoster();renderTicker();if(cur!=='office'&&cur!=='settings')renderView();if(openId)renderModal()}
+
+/* ---------- actions ---------- */
+let wipeArm=0;
+function exportData(){return JSON.stringify(Object.assign({},S,{_app:'aipo',_v:2}),null,1)}
+function jump(id){const el=$('#'+id);if(el)setTimeout(()=>el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),60)}
+const ACT={
+  tab:id=>{location.hash=id},
+  room:i=>{const r=ROOMS[+i];if(!r)return;if(r.k==='s'){ACT.pick(r.id);return}if(r.k==='meet'){$('#cmd').focus();jump('cmdPanel');toast('寫好主題後按「召開會議」');return}if(location.hash.slice(1)===r.go)show(r.go);else location.hash=r.go;if(r.anchor)jump(r.anchor)},
+  pick:id=>{renderWho();$('#who').value=id;jump('cmdPanel');$('#cmd').focus({preventScroll:true});toast(`要交給 ${nm(id)} 什麼任務？`)},
+  new:id=>newTask(id),
+  tf:id=>{tf=id;renderTasks()},
+  open:id=>openModal(id),close:closeModal,
+  retry:id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t.status='queued';t.error='';t.steps=[];t.result='';t.plan=null;save();log('boss','重試',t.title,t.id);renderAll();renderTasks();pump()},
+  delTask:id=>{S.tasks=S.tasks.filter(x=>x.id!==id);save();renderTasks();labelHQ()},
+  copyRes:()=>{const t=S.tasks.find(x=>x.id===openId);if(!t)return;navigator.clipboard.writeText(t.result).then(()=>toast('已複製'),()=>toast('這裡不能複製，請長按文字選取'))},
+  ok:id=>decide(id,true),no:id=>decide(id,false),
+  addProj:()=>{const n=$('#pn').value.trim();if(!n){toast('先輸入專案名稱');return}const p={id:uid(),name:n.slice(0,40),desc:$('#pd').value.trim().slice(0,600),created:Date.now()};S.projects.push(p);S.cur=p.id;save();$('#pn').value='';$('#pd').value='';log('boss','新專案',p.name);renderProjects();renderProjSel();toast('已新增並設為目前專案')},
+  curProj:id=>{S.cur=id;save();renderProjects();renderProjSel()},
+  delProj:id=>{for(const t of S.tasks)if(t.projectId===id)t.projectId='p0';S.projects=S.projects.filter(p=>p.id!==id);if(S.cur===id)S.cur='p0';save();renderProjects();renderProjSel()},
+  addMem:()=>{const v=$('#mt').value.trim();if(!v)return;S.memory.unshift({id:uid(),text:v.slice(0,300),at:Date.now(),src:'boss',on:true});save();$('#mt').value='';renderMemory();toast('記住了')},
+  togMem:id=>{const m=S.memory.find(x=>x.id===id);if(m){m.on=!m.on;save();renderMemory()}},
+  delMem:id=>{S.memory=S.memory.filter(x=>x.id!==id);save();renderMemory()},
+  clearLog:()=>{S.log=[];save();renderLog();renderTicker()},
+  resetUsage:()=>{S.usage=DEF().usage;S.override={};save();renderUsage();renderHeader();labelHQ()},
+  saveKeys:()=>{if(HOSTED){toast('預覽裡不能存金鑰');return}const g=$('#kg').value.trim(),m=$('#km').value.trim(),c=$('#kc').value.trim();if(!g&&!m&&!c){toast('欄位是空的');return}if(g)K.gpt=g;if(m)K.gemini=m;if(c)K.claude=c;saveK();renderSettings();renderHeader();renderRoster();toast('金鑰已存在這個瀏覽器')},
+  clearKeys:()=>{K={};saveK();renderSettings();renderHeader();renderRoster();toast('金鑰已清除')},
+  test:async p=>{if(isDemo(p)){toast(`${PROV[p].name} 目前是示範模式`);return}toast(`正在測試 ${PROV[p].name}…`);try{const r=await rawCall(p,'你是連線測試。','請只回覆：連線成功',false);toast(`${PROV[p].name}：${r.text.slice(0,40)}`)}catch(e){toast(e.message)}},
+  models:async p=>{
+    if(HOSTED){toast('預覽裡連不到外部 API，請用檔案版');return}
+    if(!K[p]){toast(`先儲存 ${PROV[p].name} 的金鑰`);return}
+    toast(`正在向 ${({gpt:'OpenAI',gemini:'Google',claude:'Anthropic'})[p]} 查詢可用模型…`);
+    try{
+      let list=[];
+      if(p==='gpt'){const r=await fetch('https://api.openai.com/v1/models',{headers:{'Authorization':'Bearer '+K.gpt}});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error&&j.error.message)||('錯誤 '+r.status));list=(j.data||[]).map(m=>String(m.id)).filter(x=>/^(gpt|o\d|chatgpt)/i.test(x)&&!/(audio|realtime|transcribe|tts|image|search|embedding|moderation)/i.test(x))}
+      else if(p==='claude'){let after='';for(let i=0;i<5;i++){const r=await fetch('https://api.anthropic.com/v1/models?limit=100'+(after?'&after_id='+encodeURIComponent(after):''),{headers:claudeH()});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error&&j.error.message)||('錯誤 '+r.status));for(const m of j.data||[])list.push(String(m.id));if(!j.has_more||!j.last_id)break;after=j.last_id}list=list.filter(x=>/^claude/i.test(x))}
+      else{let tok='';for(let i=0;i<5;i++){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200'+(tok?'&pageToken='+encodeURIComponent(tok):''),{headers:{'x-goog-api-key':K.gemini}});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error&&j.error.message)||('錯誤 '+r.status));for(const m of j.models||[])if((m.supportedGenerationMethods||[]).includes('generateContent'))list.push(String(m.name).replace(/^models\//,''));tok=j.nextPageToken;if(!tok)break}list=list.filter(x=>/^gemini/i.test(x)&&!/(tts|image|embedding|audio|live|robotics|computer)/i.test(x))}
+      list=[...new Set(list)].sort().reverse();
+      if(!list.length){toast('沒有找到可用的文字模型');return}
+      const inp=$({gpt:'#mg',gemini:'#mm',claude:'#mc'}[p]),sel=$({gpt:'#mgSel',gemini:'#mmSel',claude:'#mcSel'}[p]);
+      sel.innerHTML='<option value="">從清單選一個…</option>'+list.map(x=>`<option value="${esc(x)}" ${x===inp.value?'selected':''}>${esc(x)}</option>`).join('');
+      sel.hidden=false;sel.onchange=()=>{if(sel.value)inp.value=sel.value};
+      toast(`找到 ${list.length} 個模型，選好後按「儲存設定」`);
+    }catch(e){toast('查詢失敗：'+e.message)}
+  },
+  saveSet:()=>{const s=S.settings;s.models.gpt=$('#mg').value.trim()||s.models.gpt;s.models.gemini=$('#mm').value.trim()||s.models.gemini;s.models.claude=$('#mc').value.trim()||s.models.claude;s.coordModel=$('#mk').value.trim();s.price.gpt={in:+$('#pgi').value||0,out:+$('#pgo').value||0};s.price.gemini={in:+$('#pmi').value||0,out:+$('#pmo').value||0};s.price.claude={in:+$('#pci').value||0,out:+$('#pco').value||0};s.price.coord={in:+$('#pki').value||0,out:+$('#pko').value||0};
+    for(const el of document.querySelectorAll('#slist .sedit')){const x=st(el.dataset.sid);if(!x)continue;const f=k=>el.querySelector(`[data-f="${k}"]`);x.name=f('name').value.trim().slice(0,12)||x.name;x.engine=PROV[f('engine').value]?f('engine').value:'gpt';x.role=f('role').value.trim().slice(0,200)||x.role;x.meet=f('meet').checked;const m=f('model').value.trim().slice(0,80);x.model=m;if(m){const k=KNOWNP[m];x.pin=f('pin').value===''&&k?k[0]:+f('pin').value||0;x.pout=f('pout').value===''&&k?k[1]:+f('pout').value||0;if(modelEng(m)!==x.engine)toast(`${x.name} 的專屬模型不是 ${PROV[x.engine].name} 的，會先用一般模型`)}else{x.pin=0;x.pout=0}}
+    save();renderHeader();renderRoster();renderWho();toast('設定已儲存')},
+  copyData:()=>navigator.clipboard.writeText(exportData()).then(()=>toast('備份已複製，金鑰不在裡面'),()=>toast('這裡不能複製，請改用下載')),
+  dlData:()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));a.download='ai-office-backup-'+dayKey()+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){toast('這裡不能下載，請改用複製')}},
+  import:()=>{try{const j=JSON.parse($('#imp').value);if(!j||j._app!=='aipo')throw 0;delete j._app;delete j._v;if(busy){toast('等目前的任務做完再匯入');return}localStorage.setItem(SKEY,JSON.stringify(j));load();recover();ensureA();buildHQ();$('#imp').value='';renderAll();show(cur);toast('匯入完成')}catch(e){toast('看不懂這份備份')}},
+  wipe:()=>{const b=$('#wipeBtn');if(Date.now()-wipeArm>4000){wipeArm=Date.now();b.textContent='再按一次就清除';setTimeout(()=>b.textContent='清除所有資料',4000);return}if(busy){toast('等目前的任務做完再清除');return}S=DEF();save();ensureA();buildHQ();b.textContent='清除所有資料';renderAll();show(cur);toast('資料已清除，金鑰保留')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();const f=ACT[b.dataset.act];if(f)f(b.dataset.id);return}if(e.target.id==='ovl')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeModal();if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&document.activeElement.id==='cmd')newTask('one')});
+$('#lf').addEventListener('change',()=>renderLog());
+$('#proj').addEventListener('change',e=>{S.cur=e.target.value;save()});
+$('#sApprove').addEventListener('change',e=>{S.settings.approvePlan=e.target.checked;save()});
+$('#sBudget').addEventListener('change',e=>{S.settings.budget=Math.max(0,+e.target.value||0);save();renderHeader();labelHQ()});
+$('#sCoord').addEventListener('change',e=>{S.settings.coordinator=e.target.value;save()});
+$('#mk').addEventListener('input',coordNote);
+$('#sRounds').addEventListener('change',e=>{S.settings.rounds=+e.target.value;save()});
+$('#sDemo').addEventListener('change',e=>{S.settings.forceDemo=e.target.checked;save();renderHeader();renderRoster()});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+function recover(){
+  for(const t of S.tasks)if(t.status==='running'||t.status==='waiting'){t.status='failed';t.error='頁面重新載入，任務中斷了，可以按重試。'}
+  for(const d of S.decisions)if(d.status==='open')d.status='expired';
+  save();
+}
+recover();
+if(HOSTED){$('#hostNote').hidden=false;$('#hostNote2').hidden=false;$('#dlBtn').hidden=true}
+buildHQ();
+if(!S.log.length)log('sys','開張','辦公室開張了。七位員工已經就位，等董事長下指令。');
+renderHeader();renderWho();show(location.hash.slice(1)||'office');
+requestAnimationFrame(tick);
+pump();
+}
+</script>
+</body>
+</html>
