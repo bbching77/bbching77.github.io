@@ -145,7 +145,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 </head>
 <body>
 <header><div class="hd">
-  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1243</small></h1>
+  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1252</small></h1>
   <div class="chips" id="hchips"></div>
 </div></header>
 <nav><div class="tabs" id="tabs"></div></nav>
@@ -509,7 +509,7 @@ async function retrying(fn,onRetry,delays,useWait){
   }
 }
 /* the provider's own error words (status + message), cut to ~200 chars, so the boss can tell quota / project / rate problems apart */
-function rawErr(r,j){const e=j&&(j.error||j)||{};const code=e.status||e.type||e.code||'';const msg=String(e.message||r.statusText||'').replace(/\s+/g,' ').trim();return(`${r.status}${code?' '+code:''}${msg?'：'+msg:''}`).slice(0,200)}
+function rawErr(r,j){const e=j&&(j.error||j)||{};const code=e.status||e.type||e.code||'';const msg=String(e.message||r.statusText||'').replace(/\s+/g,' ').trim();const qv=[];for(const d of (Array.isArray(e.details)?e.details:[]))for(const v of (d&&d.violations)||[]){const q=[v.quotaMetric,v.quotaId].filter(Boolean).join(' / ');if(q||v.quotaValue!=null)qv.push(`${q}${v.quotaValue!=null?'，上限 '+v.quotaValue:''}`)}return(`${r.status}${code?' '+code:''}${msg?'：'+msg:''}${qv.length?'｜額度項目：'+qv.slice(0,3).join('；'):''}`).slice(0,800)}
 function waitOf(r,j){let ms=0;const ra=r.headers&&r.headers.get&&r.headers.get('retry-after');if(ra){const n=+ra;ms=n>0?n*1000:(Date.parse(ra)-Date.now())||0}
   if(!(ms>0)){const d=((j&&j.error&&j.error.details)||[]).find(x=>x&&/RetryInfo/.test(x['@type']||''));const m=d&&String(d.retryDelay||'').match(/^([\d.]+)s$/);if(m)ms=Math.ceil(+m[1]*1000)}
   return ms>0?ms:0}
