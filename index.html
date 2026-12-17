@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的 AI 像素總部</title>
-<meta name="claude:search" content="一間像素風格的 AI 公司總部，四欄小房間排成整棟辦公室：GPT 技術長、Gemini 分析判斷長、Claude 總策略長，以及研究員查查、工程師碼農、品管檢驗、文案創作各有座位，還有會議室、老闆的房間和任務、記憶、伺服器等功能房間。你下指令指派給員工、讓總管拆解分派，或召開會議；頁面保存任務看板、老闆決策、API 用量與費用估算、工作日誌、專案和公司記憶；指令可以附加 Excel 或 CSV，員工做出的表格能下載成 Excel。深夜色調的像素遊戲畫面，像模擬經營遊戲的辦公室。">
+<meta name="claude:search" content="一間像素風格的 AI 公司總部，四欄小房間排成整棟辦公室：GPT 技術長、Gemini 分析判斷長、Claude 總策略長，以及研究員查查、工程師碼農、品管檢驗、文案創作各有座位，還有會議室、老闆的房間和任務、記憶、伺服器等功能房間。你下指令指派給員工、讓總管拆解分派，或召開會議（研究員先上網查資料，總策略長最後做結論）；員工提出的記憶要老闆按同意才存；頁面保存任務看板、老闆決策、API 用量與費用估算、工作日誌、專案和公司記憶；指令可以附加 Excel 或 CSV，員工做出的表格能下載成 Excel。深夜色調的像素遊戲畫面，像模擬經營遊戲的辦公室。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -92,6 +92,12 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .urow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
 .mem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .mem.off .tx{opacity:.5;text-decoration:line-through}
+.mem.pend{background:#ffd23f12;border-radius:8px;padding:10px 8px}
+.gobox{margin-top:12px;padding:12px;border:2px solid var(--acc);border-radius:10px}
+.srcs{margin-top:8px;font-size:13px;display:grid;gap:4px}
+.srcs a{color:var(--acc);overflow-wrap:anywhere}
+.gse{width:100%;border:0;height:64px;margin-top:6px;background:#fff;border-radius:8px}
+.wnote{font-size:13px;margin:-4px 0 6px}
 .sedit{border-left:6px solid var(--c);padding-left:12px;margin:14px 0}
 .ovl{position:fixed;inset:0;background:rgba(5,4,15,.8);z-index:20;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:16px}
 .ovl[hidden]{display:none}
@@ -158,6 +164,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
       <div><label for="proj">專案</label><select id="proj"></select></div>
     </div>
     <label class="chk" style="margin-top:6px"><input type="checkbox" id="rev"> 完成後請品管審查</label>
+    <label class="chk"><input type="checkbox" id="align" checked> 總管先對齊問題（命令太模糊時，總管先列幾個問題問你，你回答完才開工）</label>
     <div class="acts">
       <button class="btn y" data-act="new" data-id="one">指派</button>
       <button class="btn" data-act="new" data-id="auto">總管分派</button>
@@ -224,7 +231,8 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 
 <section id="v-memory" hidden>
   <h2>公司記憶</h2>
-  <p class="mut">使用中的記憶會附在每次交辦裡。員工回答時如果寫了「【記憶】」開頭的句子，也會自動存進來，你可以停用或刪掉。</p>
+  <p class="mut">使用中的記憶會附在每次交辦裡。員工回答時如果寫了「【記憶】」開頭的句子，會先放進「等你確認」，你按「同意」才會存成公司記憶，按「不要」就丟掉。你自己新增的記憶直接存。</p>
+  <div id="mpend"></div>
   <div class="panel">
     <label for="mt">新增一條記憶</label><textarea id="mt" rows="2" placeholder="例如：我們的客群是台灣的中小企業老闆"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn y" data-act="addMem">存進記憶</button></div>
@@ -307,7 +315,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
   </div>
   <div class="panel" id="staffEdit">
     <h3>人事室：員工設定</h3>
-    <p class="sm mut">每位員工背後用 GPT、Gemini 或 Claude 其中一個來思考。可以改名字、職位、用哪個 AI，以及要不要參加會議。</p>
+    <p class="sm mut">每位員工背後用 GPT、Gemini 或 Claude 其中一個來思考。可以改名字、職位、用哪個 AI、要不要參加會議，以及要不要上網搜尋。開會時固定由查查先發言，總策略長最後做結論。</p>
     <div id="slist"></div>
     <div class="row" style="margin-top:10px"><button class="btn y" data-act="saveSet">儲存設定</button></div>
   </div>
@@ -348,23 +356,23 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const PROV={gpt:{name:'GPT',color:'#35d0b0'},gemini:{name:'Gemini',color:'#8aa3ff'},claude:{name:'Claude',color:'#f0956a'}};
 const PIDS=Object.keys(PROV);
-const KIND={work:'執行',plan:'規劃',review:'審查',speak:'發言',summary:'結論',absent:'缺席'};
+const KIND={work:'執行',plan:'規劃',review:'審查',speak:'發言',summary:'結論',absent:'缺席',align:'對齊問題',go:'老闆回答'};
 const STN={idle:'待命',working:'工作中',meeting:'開會中',review:'審查中',done:'完成',error:'出錯'};
-const TSN={queued:'排隊中',running:'進行中',waiting:'等你決定',done:'完成',partial:'完成（有人缺席）',failed:'失敗'};
+const TSN={queued:'排隊中',running:'進行中',waiting:'等你決定',ask:'等你回答',stopped:'沒執行',done:'完成',partial:'完成（有人缺席）',failed:'失敗'};
 const isDone=t=>t.status==='done'||t.status==='partial';
 const SKEY='aipo_data_v1',KKEY='aipo_keys_v1';
 const DSTAFF=()=>[
  {id:'gpt',name:'GPT',engine:'gpt',role:'技術長，只負責提出技術方案、比較各種做法的取捨，不寫程式',color:'#35d0b0',look:'gpt',room:'技術長',meet:true},
  {id:'gemini',name:'Gemini',engine:'gemini',role:'分析判斷長，負責分析資料、整理觀點和找出盲點',color:'#8aa3ff',look:'gemini',room:'分析判斷長',meet:true},
  {id:'claude',name:'Claude',engine:'claude',role:'總策略長，負責整體策略、總管分工和整合結論',color:'#f0956a',look:'cl',room:'總策略長',meet:true},
- {id:'cha',name:'查查',engine:'gemini',role:'研究員，只負責蒐集資料，例如搜尋、市場和競品資料',color:'#ff9f6b',look:'r1',room:'研究室',meet:true},
+ {id:'cha',name:'查查',engine:'gemini',role:'研究員，只負責蒐集資料，例如搜尋、市場和競品資料',color:'#ff9f6b',look:'r1',room:'研究室',meet:true,web:true},
  {id:'ma',name:'碼農',engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10,role:'工程師，負責照技術長的方案寫程式、做雛形',color:'#ffd23f',look:'r2',room:'工程室',meet:false},
  {id:'jian',name:'檢驗',engine:'gpt',role:'品管，負責審查成果、找出錯誤和風險',color:'#7be07b',look:'r3',room:'品管室',meet:true},
  {id:'xie',name:'文案創作',engine:'claude',role:'文案，負責寫文章、簡報和對外文字',color:'#ff7bc4',look:'r4',room:'文案室',meet:true}];
 /* roster v4: old default names and titles, used to move saved data to the new roster */
 const OLDNM={cha:'小查',ma:'阿碼',jian:'小檢',xie:'阿寫'};
 const OLDTT={gpt:'技術長',gemini:'研究長',claude:'策略長',cha:'研究員',ma:'工程師',jian:'品管',xie:'文案'};
-const DEF=()=>({projects:[{id:'p0',name:'日常事務',desc:'',created:Date.now()}],tasks:[],log:[],usage:{gpt:{in:0,out:0,cost:0,calls:0},gemini:{in:0,out:0,cost:0,calls:0},claude:{in:0,out:0,cost:0,calls:0},daily:{},staff:{}},memory:[],decisions:[],override:{},cur:'p0',mv:5,staff:DSTAFF(),
+const DEF=()=>({projects:[{id:'p0',name:'日常事務',desc:'',created:Date.now()}],tasks:[],log:[],usage:{gpt:{in:0,out:0,cost:0,calls:0},gemini:{in:0,out:0,cost:0,calls:0},claude:{in:0,out:0,cost:0,calls:0},daily:{},staff:{}},memory:[],memPending:[],decisions:[],override:{},cur:'p0',mv:6,staff:DSTAFF(),
 settings:{models:{gpt:'gpt-4.1-mini',gemini:'gemini-3.5-flash-lite',claude:'claude-haiku-5-5'},coordModel:'claude-sonnet-5-5',price:{gpt:{in:0.4,out:1.6},gemini:{in:0.3,out:2.5},claude:{in:0.1,out:0.5},coord:{in:2,out:10}},roles:{},coordinator:'claude',approvePlan:false,budget:1,rounds:2,forceDemo:false,demoFail:{id:'',mode:'always'},homeOn:false,homeDemo:'ok',homeVia:{claude:'home',gpt:'home',gemini:'api'}}});
 let S,K={};
 function load(){
@@ -388,11 +396,14 @@ function load(){
     if(oldMv<3){const ma=S.staff.find(x=>x.id==='ma'),ji=S.staff.find(x=>x.id==='jian');if(ma&&ma.engine==='gpt'&&!ma.model)Object.assign(ma,{engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10});if(ji&&ji.engine==='gemini'&&!ji.model)ji.engine='gpt';S.mv=3}
     if(oldMv<4){const nd=DSTAFF();for(const n of nd){const x=S.staff.find(y=>y.id===n.id);if(!x)continue;if(OLDNM[n.id]&&x.name===OLDNM[n.id])x.name=n.name;const t0=String(x.role||'').split('，')[0].trim();if(!x.role||t0===OLDTT[n.id]||t0===n.role.split('，')[0])x.role=n.role;if(n.id==='xie'&&x.engine==='gpt'&&!x.model)x.engine='claude';if(n.id==='jian'&&x.engine==='gemini'&&!x.model)x.engine='gpt';x.meet=n.meet}S.mv=4}
     if(oldMv<5){const OLDRM={gpt:'GPT 辦公室',gemini:'Gemini 辦公室',claude:'Claude 辦公室'};for(const n of DSTAFF()){const x=S.staff.find(y=>y.id===n.id);if(!x)continue;if(OLDRM[n.id]&&(!x.room||x.room===OLDRM[n.id]))x.room=n.room;if(n.id==='gemini'){const r0=String(x.role||'');if(!r0)x.role=n.role;else if(/^分析判斷(?!長)/.test(r0))x.role='分析判斷長'+r0.slice(4)}}S.mv=5}
+    if(oldMv<6){S.mv=6}
+    for(const x of S.staff)if(typeof x.web!=='boolean')x.web=x.id==='cha';
+    if(!Array.isArray(S.memPending))S.memPending=[];
     if(!S.staff.some(x=>x.id===S.settings.coordinator))S.settings.coordinator='claude';
   }
   try{K=JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){K={}}
 }
-function save(){const w=()=>localStorage.setItem(SKEY,JSON.stringify(S));try{w()}catch(e){let n=0;for(const t of S.tasks||[])if(attHas(t.att)&&!['queued','running','waiting'].includes(t.status)){attDrop(t.att);n++}try{w();if(n)setTimeout(()=>toast('瀏覽器空間快滿了，已清掉舊任務的附件內容'),0)}catch(e2){}}}
+function save(){const w=()=>localStorage.setItem(SKEY,JSON.stringify(S));try{w()}catch(e){let n=0;for(const t of (S.tasks||[]).slice(20))for(const x of t.steps||[])delete x.gse;for(const t of S.tasks||[])if(attHas(t.att)&&!['queued','running','waiting','ask'].includes(t.status)){attDrop(t.att);n++}try{w();if(n)setTimeout(()=>toast('瀏覽器空間快滿了，已清掉舊任務的附件內容'),0)}catch(e2){}}}
 function saveK(){try{localStorage.setItem(KKEY,JSON.stringify(K))}catch(e){}}
 load();
 const st=id=>S.staff.find(x=>x.id===id);
@@ -456,7 +467,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 
 /* ---------- log, usage ---------- */
 function log(a,kind,text,taskId){S.log.unshift({at:Date.now(),a,kind,text:String(text||'').slice(0,600),taskId});if(S.log.length>600)S.log.length=600;save();renderTicker();if(cur==='log')renderLog()}
-function addUsage(sid,tin,tout,demo,pr0){const p=engOf(sid),pr=pr0||S.settings.price[p];const cost=demo?0:(tin*(+pr.in||0)+tout*(+pr.out||0))/1e6;const u=S.usage[p];u.in+=tin;u.out+=tout;u.cost+=cost;u.calls++;const su=S.usage.staff[sid]||(S.usage.staff[sid]={calls:0,tokens:0,cost:0});su.calls++;su.tokens+=tin+tout;su.cost+=cost;const k=dayKey();const d=S.usage.daily[k]||(S.usage.daily[k]={});d[p]=(d[p]||0)+cost;save();renderHeader();return cost}
+function addUsage(sid,tin,tout,demo,pr0,extra){const p=engOf(sid),pr=pr0||S.settings.price[p];const cost=demo?0:(tin*(+pr.in||0)+tout*(+pr.out||0))/1e6+(+extra||0);const u=S.usage[p];u.in+=tin;u.out+=tout;u.cost+=cost;u.calls++;const su=S.usage.staff[sid]||(S.usage.staff[sid]={calls:0,tokens:0,cost:0});su.calls++;su.tokens+=tin+tout;su.cost+=cost;const k=dayKey();const d=S.usage.daily[k]||(S.usage.daily[k]={});d[p]=(d[p]||0)+cost;save();renderHeader();return cost}
 const daySum=d=>d?PIDS.reduce((s,p)=>s+(d[p]||0),0):0;
 const todayCost=()=>daySum(S.usage.daily[dayKey()]);
 
@@ -468,14 +479,15 @@ async function gate(task){const b=+S.settings.budget||0;if(b>0&&todayCost()>=b&&
 
 /* ---------- models ---------- */
 function demoTable(task){const a=task&&task.att;const h=(a&&a.head||[]).slice(0,6).map(x=>String(x).replace(/\|/g,'／').replace(/\n/g,' ')||'欄位');if(!h.length)return '';const ln=r=>'| '+r.join(' | ')+' |';return `\n\n我看過你附的「${a.name}」了，照它的欄位做了一份相似的表（示範內容）：\n\n${ln(h)}\n${ln(h.map(()=>'---'))}\n${ln(h.map((x,i)=>i?'範例':'第 1 筆'))}\n${ln(h.map((x,i)=>i?'範例':'第 2 筆'))}`}
-function demo(sid,kind,task,user){const x=demo0(sid,kind,task);if(kind==='plan')return x;const m=String(user||'').match(/【附件：(「[^」]*」[^】]*)】/);const full=kind==='summary'||(m&&/全文$/.test(m[1]));return x+(m?`\n\n（示範）我拿到的附件：${m[1]}`:'')+(full&&(kind==='work'||kind==='summary')?demoTable(task):'')}
+function demo(sid,kind,task,user){const x=demo0(sid,kind,task);if(kind==='plan'||kind==='align')return x;const m=String(user||'').match(/【附件：(「[^」]*」[^】]*)】/);const full=kind==='summary'||(m&&/全文$/.test(m[1]));return x+(m?`\n\n（示範）我拿到的附件：${m[1]}`:'')+(full&&(kind==='work'||kind==='summary')?demoTable(task):'')}
 function demoParts(task){const a=task&&task.att;if(!attHas(a)||!a.segs)return[null,null];if(a.kind==='doc'){const L=a.segs.map(s=>s.n);if(L.length<2)return[{from:L[0],to:L[0]},null];const h=L[Math.ceil(L.length/2)-1];return[{from:L[0],to:h},{from:h+1,to:L[L.length-1]}]}const s=a.segs.find(x=>!x.skip&&x.lines.length);if(!s)return[null,null];const n=s.lines.length,h=Math.ceil(n/2);return[{sheet:s.name,from:1,to:h},n>1?{sheet:s.name,from:h+1,to:n}:null]}
 function demo0(sid,kind,task){
   const n=nm(sid),t=task?task.title:'',s=st(sid);
   if(kind==='plan'){const o=S.staff.filter(x=>x.id!==sid);const a=(st('cha')||o[0]).id,b=(st('ma')||o[1]||o[0]).id;const [p1,p2]=demoParts(task);const s1={agent:a,title:'蒐集背景與重點',instruction:`整理「${t}」需要知道的背景、選項和風險。`},s2={agent:b,title:'做出可執行方案',instruction:'根據研究結果，寫出具體步驟或第一版成果。'};if(p1)s1.part=p1;if(p2)s2.part=p2;const j={plan:'先研究再動手，最後整合給老闆。',steps:[s1,s2]};if(attHas(task&&task.att))j.brief='（示範摘要）附件是老闆要的參考資料，重點在前半段的背景和後半段的數字。';return JSON.stringify(j)}
+  if(kind==='align'){const p=String(task&&task.prompt||'');return p.replace(/\s/g,'').length<25?JSON.stringify({clear:false,questions:['（示範）這件事要做到什麼程度？例如先出一頁重點，還是完整方案？','（示範）有預算或期限嗎？','（示範）成果是給誰看的？你自己、團隊，還是客戶？']}):JSON.stringify({clear:true})}
   if(kind==='speak')return `（示範發言）我是${s?s.role.split('，')[0]:''} ${n}。關於「${t}」，我覺得先把目標講清楚，再挑一個最小的版本試做。`;
   if(kind==='review')return '（示範審查）我看過同事的成果了。\n優點：結構清楚，步驟可以照著做。\n問題：缺少時程和負責人。\n建議：每一步加上預計完成時間。\n結論：需修改';
-  if(kind==='summary')return '（示範結論）\n結論：先做最小可行版本，一週後檢查。\n重點：\n1. 研究員整理參考資料\n2. 工程師做出第一版\n3. 老闆確認方向';
+  if(kind==='summary')return '（示範結論）\n結論：先做最小可行版本，一週後檢查。\n重點：\n1. 研究員整理參考資料\n2. 工程師做出第一版\n3. 老闆確認方向\n【記憶】（示範）新功能先做最小可行版本，一週後檢查';
   return `（示範回覆，${PROV[engOf(sid)].name} 還沒接上金鑰）\n我是 ${n}，收到任務「${t}」。\n\n1. 先釐清目標和成功的樣子\n2. 列出兩三個可行做法，比較成本\n3. 挑一個先試做，約好檢查點\n\n到「設定」填入金鑰後，我就會用真正的 ${PROV[engOf(sid)].name} 回答你。`;
 }
 const RETRY=[2000,5000,10000],RETRY_DEMO=[600,1000,1500];
@@ -516,9 +528,58 @@ async function rawOnce(p,system,user,json,model){
   if(!text)throw new Error(`${PROV[p].name} 回了空白內容`);
   return{text,tin,tout,model:m};
 }
+/* ---------- web search: Gemini google_search, OpenAI Responses web_search, Anthropic web_search server tool ---------- */
+const webOn=sid=>!!(st(sid)||{}).web;
+const WEBFEE={gpt:0.01,claude:0.01,gemini:0};
+const WEBNOTE={gemini:'用 Google 搜尋。Gemini 3 以後的模型每月前 5000 次搜尋免費（所有 Gemini 員工共用），超過後每 1000 次約 US$14。',
+  gpt:'用 OpenAI 的網路搜尋，會另外花錢：每次搜尋約 US$0.01（每 1000 次約 US$10），每次還會多算約 8000 個輸入 token。',
+  claude:'用 Anthropic 的網路搜尋，會另外花錢：每次搜尋約 US$0.01（每 1000 次約 US$10），查到的內容也算輸入 token。'};
+const hostName=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function addSrc(L,u,t){u=String(u||'').trim();if(!/^https?:\/\//i.test(u)||L.some(x=>x.u===u))return;L.push({u:u.slice(0,600),t:String(t||hostName(u)||'來源').replace(/\s+/g,' ').trim().slice(0,120)})}
+async function apiPost(p,url,headers,body){
+  let r,j=null;
+  try{r=await fetch(url,{method:'POST',headers:Object.assign({'content-type':'application/json'},headers),body:JSON.stringify(body)})}
+  catch(e){const x=new Error(`連不到 ${PROV[p].name} 的 API`);x.net=true;x.transient=true;throw x}
+  try{j=await r.json()}catch(e){}
+  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 搜尋回傳錯誤（${r.status}）：${msg}`);x.status=r.status;x.transient=TRANSIENT.includes(r.status);throw x}
+  return j||{};
+}
+async function searchOnce(p,system,user,model){
+  const m=String(model||S.settings.models[p]||'').trim();const src=[];let text='',tin=0,tout=0,n=0,gse='';
+  if(p==='gemini'){
+    const j=await apiPost(p,`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.replace(/^models\//,''))}:generateContent`,{'x-goog-api-key':K.gemini},{systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}],tools:[{google_search:{}}]});
+    const c=j.candidates&&j.candidates[0];text=((c&&c.content&&c.content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
+    if(!text&&j.promptFeedback&&j.promptFeedback.blockReason)throw new Error('Gemini 沒有回答：'+j.promptFeedback.blockReason);
+    const g=(c&&c.groundingMetadata)||{};for(const k of g.groundingChunks||[])if(k&&k.web)addSrc(src,k.web.uri,k.web.title);
+    n=(g.webSearchQueries||[]).filter(q=>String(q||'').trim()).length;
+    const rc=g.searchEntryPoint&&g.searchEntryPoint.renderedContent;if(rc&&rc.length<12000)gse=String(rc);
+    const u=j.usageMetadata||{};tin=u.promptTokenCount||est(system+user);tout=(u.candidatesTokenCount||est(text))+(u.thoughtsTokenCount||0)+(u.toolUsePromptTokenCount||0);
+  }else if(p==='gpt'){
+    const j=await apiPost(p,'https://api.openai.com/v1/responses',{'Authorization':'Bearer '+K.gpt},{model:m,instructions:system,input:user,tools:[{type:'web_search'}]});
+    for(const o of j.output||[]){
+      if(o.type==='web_search_call'&&(!o.action||o.action.type==='search'))n++;
+      if(o.type==='message')for(const c of o.content||[])if(c.type==='output_text'){text+=c.text||'';for(const a of c.annotations||[])if(a.type==='url_citation')addSrc(src,a.url,a.title)}}
+    const u=j.usage||{};tin=u.input_tokens||est(system+user);tout=u.output_tokens||est(text);
+  }else{
+    const fb=/^claude-(fable-5-[12]|opus-5(-5)?|sonnet-5-5)$/.test(m);
+    const old=/^claude-(3|[a-z]+-4-[0-5](\b|-)|[a-z]+-3)/.test(m)&&!/-4-[6-9]/.test(m);
+    const j=await apiPost(p,'https://api.anthropic.com/v1/messages',Object.assign({},claudeH(),fb?{'anthropic-beta':'server-side-fallback-2026-07-01'}:{}),Object.assign({model:m,max_tokens:16000,system,messages:[{role:'user',content:user}],tools:[{type:old?'web_search_20250305':'web_search_20260318',name:'web_search',max_uses:3}]},fb?{fallbacks:'default'}:{}));
+    const bl=j.content||[];
+    text=bl.filter(b=>b.type==='text').map(b=>b.text||'').join('');
+    for(const b of bl)if(b.type==='text')for(const c of b.citations||[])if(c.url)addSrc(src,c.url,c.title);
+    if(!src.length)for(const b of bl)if(b.type==='web_search_tool_result'&&Array.isArray(b.content))for(const x of b.content.slice(0,5))addSrc(src,x.url,x.title);
+    if(!text&&j.stop_reason==='refusal')throw new Error('Claude 婉拒了這個請求');
+    const u=j.usage||{};n=(u.server_tool_use&&u.server_tool_use.web_search_requests)||0;tin=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0)||est(system+user);tout=u.output_tokens||est(text);
+  }
+  if(!text)throw new Error(`${PROV[p].name} 搜尋後回了空白內容`);
+  return{text,tin,tout,model:m,sources:src.slice(0,8),webN:n,gse};
+}
+function demoWeb(sid,task){const t=task?task.title:'',q=encodeURIComponent(t||'AI');return{text:`（示範搜尋）我是 ${nm(sid)}，先上網查了「${t}」：\n1. 找到兩份相關資料，重點是目前的狀況和最新數字\n2. 不同來源的說法有一點出入，已標出來給分析判斷長看\n\n接上金鑰後，這裡會是真的搜尋結果和來源。`,sources:[{u:'https://www.google.com/search?q='+q,t:'Google 搜尋：'+(t||'AI')},{u:'https://zh.wikipedia.org/w/index.php?search='+q,t:'維基百科搜尋'}],webN:1}}
+function srcBlock(L){return L&&L.length?'\n\n資料來源：\n'+L.slice(0,6).map((x,i)=>`${i+1}. ${x.t}${hostName(x.u)&&!/vertexaisearch|grounding-api/.test(x.u)&&!x.t.includes(hostName(x.u))?`（${hostName(x.u)}）`:''}`).join('\n'):''}
 async function callModel(sid,system,user,kind,task,coord){
   const cm=coord?coordModelFor(sid):null,sm=cm?null:staffModel(sid);
   const p=engOf(sid),demoM=!!S.settings.forceDemo,nmP=PROV[p].name;
+  const wantWeb=webOn(sid)&&kind!=='plan'&&kind!=='align';
   const onRetry=(n,max,w,e)=>{const why=e.status?`${e.status} ${e.status===503||e.status===529?'伺服器忙碌':'錯誤'}`:'連線失敗';if(A[sid])setA(sid,A[sid].state,`重試中（第 ${n}/${max} 次）`);log(sid,'重試',`${nmP} ${why}，${Math.round(w/1000)||1} 秒後自動重試（第 ${n}/${max} 次）`,task&&task.id)};
   /* API side: demo (with the demo failure switch) or the real API with retries */
   const viaApi=async()=>{
@@ -527,10 +588,21 @@ async function callModel(sid,system,user,kind,task,coord){
       const df=S.settings.demoFail||{};let n=0;
       return retrying(async()=>{n++;await sleep(reduce?300:900+Math.random()*1400);
         if(df.id===sid&&(df.mode==='always'||n===1)){const x=new Error(`${nmP} 回傳錯誤（503）：（示範模擬）模型目前太忙，請稍後再試`);x.status=503;x.transient=true;throw x}
+        if(wantWeb){const w=demoWeb(sid,task);const text=w.text+srcBlock(w.sources)+(kind==='work'&&sid==='cha'?'\n【記憶】（示範）老闆要的資料都要附上來源':'');const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true,sources:w.sources,webN:w.webN}}
         const text=demo(sid,kind,task,user);const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true}},onRetry,RETRY_DEMO);
     }
-    const r=await rawCall(p,system,user,kind==='plan',cm||sm,onRetry);
-    return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,cm?S.settings.price.coord:sm?staffPrice(sid):null),demo:false});
+    const pr=cm?S.settings.price.coord:sm?staffPrice(sid):null;
+    if(wantWeb){
+      if(A[sid])setA(sid,A[sid].state,'上網查資料…');
+      try{const r=await retrying(()=>searchOnce(p,system,user,cm||sm),onRetry,[2000]);
+        const fee=(r.webN||0)*(WEBFEE[p]||0);r.text=r.text+srcBlock(r.sources);
+        return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,pr,fee),demo:false,webFee:fee});}
+      catch(e){if(e&&e.fatal)throw e;const why=errWhy(e,p);log(sid,'沒查到',`${nmP} 網路搜尋失敗（${why}），改成不上網回答`,task&&task.id);
+        const r=await rawCall(p,system,user,false,cm||sm,onRetry);r.text='（這次沒查到網路資料，以下是沒上網的回答）\n'+r.text;r.webMiss=why;
+        return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,pr),demo:false});}
+    }
+    const r=await rawCall(p,system,user,kind==='plan'||kind==='align',cm||sm,onRetry);
+    return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,pr),demo:false});
   };
   const via=viaOf(p);
   if(via==='off'||(!demoM&&!homeReady()))return viaApi();
@@ -541,7 +613,7 @@ async function callModel(sid,system,user,kind,task,coord){
       if(md==='ok'){const text=demo(sid,kind,task,user);const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true,model:`（示範）家裡電腦 ${HCLI[p]}`}}
       throw homeErr(md,md==='limit'?`（示範模擬）家裡電腦的 ${HACC[p]} 額度用完了`:'（示範模擬）連不到家裡電腦')}
     if(!homeReady())throw homeErr('setup','家裡電腦的位址或通行碼還沒填');
-    const r=await homeCall(p,system,user,cm||sm||S.settings.models[p],kind==='plan');
+    const r=await homeCall(p,system,user,cm||sm||S.settings.models[p],kind==='plan'||kind==='align');
     return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,true),demo:false});
   };
   const hasApi=!!K[p]||demoM;
@@ -550,7 +622,7 @@ async function callModel(sid,system,user,kind,task,coord){
   let first=null;
   for(const side of sides){
     if(side==='api'&&!hasApi){const e=new Error(`還沒填 ${nmP} API 金鑰`);e.nokey=true;if(!first){first=e;continue}throw new Error(`${first.message}，也沒有 ${nmP} API 金鑰可以改用。請檢查家裡電腦，或到「設定」填 ${nmP} 金鑰`)}
-    try{const r=await(side==='home'?viaHome():viaApi());r.route=side;if(first&&!first.nokey)r.fbWhy=first.message;return r}
+    try{const r=await(side==='home'?viaHome():viaApi());r.route=side;if(first&&!first.nokey)r.fbWhy=first.message;if(side==='home'&&wantWeb)r.webSkip=true;return r}
     catch(e){
       if(e&&e.fatal)throw e;
       const why=side==='api'?errWhy(e,p):e.message;
@@ -565,17 +637,21 @@ function sys(sid,t){
   const s=st(sid),p=S.projects.find(x=>x.id===t.projectId);
   const mem=S.memory.filter(m=>m.on).slice(0,30).map(m=>'- '+m.text).join('\n');
   const mates=S.staff.filter(x=>x.id!==sid).map(x=>`${x.name}（${x.role.split('，')[0]}）`).join('、');
-  return [`你是「${s.name}」，在一間 AI 公司裡擔任${s.role}。公司的老闆是你的上司，你直接為老闆工作；你的同事有：${mates}。請守住自己的職責，超出職責的部分簡短說明該交給哪位同事。`,
+  return [`你是「${s.name}」，在一間 AI 公司裡擔任${s.role}。公司的老闆是你的上司，你直接為老闆工作；你的同事有：${mates}。`,
+  '老闆問的如果是任何人都能回答的簡單問題（例如常識、名詞解釋、一般建議），就直接回答，不要推給同事；只有真的需要同事專長的部分，才簡短說明可以交給誰。',
+  webOn(sid)?'你可以上網搜尋：需要最新或外部的資料（例如天氣、新聞、價格、數字）時，先查再回答，並以查到的資料為準。':'你沒辦法上網。需要即時或最新的資料（例如天氣、新聞、價格）時，請直接說你查不到、建議請查查上網查，不要自己編造。',
+  '手上沒有的資料或數字，一律不要編造；不確定的地方請直接說不確定。',
   '請一律用繁體中文回答，具體、可執行，不講空話。',
   '需要列出表格資料時，請用 Markdown 表格（| 欄位 | 欄位 |，第一列放欄位名稱）輸出，老闆可以一鍵下載成 Excel。',
   p?`目前專案：${p.name}${p.desc?'。專案說明：'+p.desc:''}`:'',
   mem?'公司記憶（之前確認過的事實和決定）：\n'+mem:'',
-  '如果有值得公司長期記住的事實或決定，請在最後另起一行，以「【記憶】」開頭寫下，最多兩條；沒有就不要寫。'].filter(Boolean).join('\n');
+  '如果有值得公司長期記住的事實或決定，請在最後另起一行，以「【記憶】」開頭寫下，最多兩條，老闆確認後才會存；沒有就不要寫。'].filter(Boolean).join('\n');
 }
 function harvest(text,a,t){
   const ls=String(text).split('\n').map(l=>l.trim()).filter(l=>l.startsWith('【記憶】')).slice(0,2);let n=0;
-  for(const l of ls){const v=l.replace('【記憶】','').replace(/^[:：\s]+/,'').trim().slice(0,200);if(v&&!S.memory.some(m=>m.text===v)){S.memory.unshift({id:uid(),text:v,at:Date.now(),src:a,on:true});n++;log(a,'記憶',v,t.id)}}
-  if(n){save();if(cur==='memory')renderMemory()}
+  for(const l of ls){const v=l.replace('【記憶】','').replace(/^[:：\s]+/,'').trim().slice(0,200);if(v&&!S.memory.some(m=>m.text===v)&&!S.memPending.some(m=>m.text===v)){S.memPending.unshift({id:uid(),text:v,at:Date.now(),src:a,taskId:t.id});n++;log(a,'記憶待確認',v,t.id)}}
+  if(S.memPending.length>50)S.memPending.length=50;
+  if(n){save();labelHQ();if(cur==='memory')renderMemory();toast(`${nm(a)} 提了一條記憶，到「公司記憶」按同意才會存`)}
 }
 
 /* ---------- staff state ---------- */
@@ -663,7 +739,7 @@ function labelHQ(){
     else if(r.k==='boss'){tag=open?`${open} 件待決`:'老闆';cls=open?'alert':''}
     else if(r.k==='meet'){const n=S.staff.filter(s=>A[s.id].loc==='meet').length;tag=n?`${n} 人`:'空';cls=n?'meeting':'';v.wb.textContent=n&&run?'會議中：'+run.title:'目前沒有會議'}
     else if(r.id==='tasks'){tag=active?`${active} 件進行`:`${S.tasks.length} 件`;cls=active?'working':''}
-    else if(r.id==='memory'){tag=`${S.memory.filter(m=>m.on).length} 條`}
+    else if(r.id==='memory'){const np=(S.memPending||[]).length;tag=`${S.memory.filter(m=>m.on).length} 條`+(np?`・待確認 ${np}`:'')}
     else if(r.id==='server'){const n=PIDS.filter(p=>!isDemo(p)).length;tag=n===PIDS.length?'全部連線':n?`${n} 家連線`:'示範';cls=n?'on':''}
     else if(r.id==='usage'){tag=usd(todayCost())}
     else if(r.id==='log'){tag=S.log[0]?hm(S.log[0].at):'—'}
@@ -704,15 +780,15 @@ function tick(t){
 
 /* ---------- task engine ---------- */
 let openId=null;
-function addStep(t,a,kind,text,r){t.steps.push({a,kind,text,at:Date.now(),tin:r?r.tin:0,tout:r?r.tout:0,cost:r?r.cost:0,demo:!!(r&&r.demo),model:r&&r.model||'',route:r&&r.route||'',why:r&&r.fbWhy||'',prov:engOf(a)});t.updated=Date.now();save();if(openId===t.id)renderModal()}
+function addStep(t,a,kind,text,r){t.steps.push({a,kind,text,at:Date.now(),tin:r?r.tin:0,tout:r?r.tout:0,cost:r?r.cost:0,demo:!!(r&&r.demo),model:r&&r.model||'',route:r&&r.route||'',why:r&&r.fbWhy||'',prov:engOf(a),src:r&&r.sources&&r.sources.length?r.sources:undefined,webN:r&&r.webN||0,webFee:r&&r.webFee||0,webMiss:r&&r.webMiss||'',webSkip:!!(r&&r.webSkip),gse:r&&r.gse||undefined});t.updated=Date.now();save();if(openId===t.id)renderModal()}
 async function work(a,t,kind,user,loc,label){
   if(!st(a))throw new Error('找不到這位員工');
   await go(a,loc);
   setA(a,kind==='speak'?'meeting':kind==='review'?'review':'working',label);
   log(a,KIND[kind],label,t.id);
-  const r=await callModel(a,sys(a,t),user,kind,t,(kind==='plan'||kind==='summary')&&a===S.settings.coordinator);
+  const r=await callModel(a,sys(a,t),user,kind,t,(kind==='plan'||kind==='summary'||kind==='align')&&a===S.settings.coordinator);
   addStep(t,a,kind,r.text,r);
-  if(kind!=='plan'){harvest(r.text,a,t);log(a,KIND[kind]+'完成',r.text.replace(/\s+/g,' ').slice(0,140),t.id)}
+  if(kind!=='plan'&&kind!=='align'){harvest(r.text,a,t);log(a,KIND[kind]+'完成',r.text.replace(/\s+/g,' ').slice(0,140),t.id)}
   setA(a,'done',label);return r;
 }
 function absent(a,t,e,where){
@@ -733,66 +809,90 @@ function parsePlan(txt,c,t){
 }
 const stepLine=(t,x,i)=>`${i+1}. ${nm(x.agent)}：${x.title}${x.part?`（看附件${partLabel(t.att,x.part)}）`:''}`;
 function reviewerFor(a){if(st('jian')&&a!=='jian')return 'jian';const e=engOf(a);const o=['claude','gemini','gpt'].find(x=>x!==a&&st(x)&&engOf(x)!==e);return o||(a==='gpt'?'gemini':'gpt')}
-async function direct(a,t){
-  const r=await work(a,t,'work',`老闆交辦的任務：\n${t.prompt}${attFor(t)}`,'own',t.title);t.result=r.text;
+async function direct(a,t,pre){
+  const r=await work(a,t,'work',`老闆交辦的任務：\n${t.prompt}${pre||''}${attFor(t)}`,'own',t.title);t.result=r.text;
   if(t.review){const o=reviewerFor(a);const rv=await work(o,t,'review',`老闆的任務：\n${t.prompt}${attFor(t,true)}\n\n${nm(a)} 的成果：\n${cut(r.text)}\n\n請審查這份成果：指出優點、問題和具體修改建議，最後一行寫「結論：通過」或「結論：需修改」。`,'own','審查：'+t.title);t.result=r.text+`\n\n——— ${nm(o)} 的審查 ———\n`+rv.text}
 }
 const RUN={
   one:t=>direct(t.assignee,t),
   gpt:t=>direct('gpt',t),
   gemini:t=>direct('gemini',t),
-  async auto(t){
+  async auto(t){const plan=await autoPlan(t,'');await autoAsk(t,plan);await autoExec(t,plan,'')},
+  meeting:t=>meetRun(t)
+};
+async function autoAsk(t,plan){if(S.settings.approvePlan){const ok=await ask('plan',`總管對「${t.title}」的分派計畫：${plan.plan}\n`+plan.steps.map((x,i)=>stepLine(t,x,i)).join('\n'),t);if(!ok)throw new Error('老闆否決了分派計畫')}}
+async function autoPlan(t,pre){
     const c=S.settings.coordinator;
     const hasA=attHas(t.att),doc=hasA&&t.att.kind==='doc';
     const aGuide=hasA?`\n\n附件只有你看得到全文，員工看不到。${attOutline(t.att)}每個步驟如果需要看附件，請加上 "part" 指定只交給這位員工的範圍：${doc?`{"from":從第幾${t.att.unit},"to":到第幾${t.att.unit}}`:'{"sheet":"工作表名稱","from":起始列,"to":結束列}（列數從標題下面第一列算起）'}，範圍越小越省費用；不需要看附件的步驟就不要加 part，那位員工只會看到簡短預覽。另外請在 "brief" 用 200 字以內寫下附件的重點，給所有員工參考。`:'';
-    const pr=await work(c,t,'plan',`老闆的任務：\n${t.prompt}${attFor(t)}\n\n請你擔任總管，把這個任務拆成 2 到 4 個子任務，分給最適合的員工，照執行順序排好。員工代號與職位：${staffList()}。請照職位分工：蒐集資料給研究員、分析和找盲點給分析判斷長、技術方案和取捨給技術長、寫程式給工程師、文章和對外文字給文案、檢查成果給品管，總策略長負責策略。${aGuide}只輸出 JSON，不要其他文字，格式：{"plan":"一句話說明做法",${hasA?'"brief":"附件重點",':''}"steps":[{"agent":"員工代號","title":"子任務名稱","instruction":"具體要做什麼"${hasA?`,"part":${doc?'{"from":1,"to":3}':'{"sheet":"工作表名稱","from":1,"to":50}'}`:''}}]}`,'meet','規劃：'+t.title);
+    const pr=await work(c,t,'plan',`老闆的任務：\n${t.prompt}${pre}${attFor(t)}\n\n請你擔任總管，把這個任務拆成 2 到 4 個子任務，分給最適合的員工，照執行順序排好。員工代號與職位：${staffList()}。請照職位分工：蒐集資料給研究員、分析和找盲點給分析判斷長（需要資料的任務，先排研究員查資料，再排分析判斷長分析）、技術方案和取捨給技術長、寫程式給工程師、文章和對外文字給文案、檢查成果給品管，總策略長負責策略。${aGuide}只輸出 JSON，不要其他文字，格式：{"plan":"一句話說明做法",${hasA?'"brief":"附件重點",':''}"steps":[{"agent":"員工代號","title":"子任務名稱","instruction":"具體要做什麼"${hasA?`,"part":${doc?'{"from":1,"to":3}':'{"sheet":"工作表名稱","from":1,"to":50}'}`:''}}]}`,'meet','規劃：'+t.title);
     await go(c,'own');
     const plan=parsePlan(pr.text,c,t);t.plan=plan;save();
     log(c,'分派計畫',plan.plan+'｜'+plan.steps.map(x=>nm(x.agent)+'：'+x.title+(x.part?`（附件${partLabel(t.att,x.part)}）`:'')).join('、'),t.id);
-    if(S.settings.approvePlan){const ok=await ask('plan',`總管對「${t.title}」的分派計畫：${plan.plan}\n`+plan.steps.map((x,i)=>stepLine(t,x,i)).join('\n'),t);if(!ok)throw new Error('老闆否決了分派計畫')}
+    return plan;
+}
+async function autoExec(t,plan,pre){
+    const c=S.settings.coordinator,hasA=attHas(t.att);
     let prev='';
     let okN=0;
-    for(const [i,x] of plan.steps.entries()){let r;try{r=await work(x.agent,t,'work',`老闆的總任務：\n${t.prompt}${attPart(t,x.part,plan.brief)}\n\n你負責的子任務（第 ${i+1}/${plan.steps.length} 步）：${x.title}\n${x.instruction}${prev?'\n\n前面同事的成果：\n'+cut(prev,5000):''}`,'own',x.title)}catch(e){const m=absent(x.agent,t,e,x.title);prev+=`【${nm(x.agent)}｜${x.title}】\n（這一步沒有完成：${m}）\n\n`;continue}okN++;prev+=`【${nm(x.agent)}｜${x.title}】\n${r.text}\n\n`}
+    for(const [i,x] of plan.steps.entries()){let r;try{r=await work(x.agent,t,'work',`老闆的總任務：\n${t.prompt}${pre}${attPart(t,x.part,plan.brief)}\n\n你負責的子任務（第 ${i+1}/${plan.steps.length} 步）：${x.title}\n${x.instruction}${prev?'\n\n前面同事的成果：\n'+cut(prev,5000):''}`,'own',x.title)}catch(e){const m=absent(x.agent,t,e,x.title);prev+=`【${nm(x.agent)}｜${x.title}】\n（這一步沒有完成：${m}）\n\n`;continue}okN++;prev+=`【${nm(x.agent)}｜${x.title}】\n${r.text}\n\n`}
     if(!okN)throw new Error('每一步的負責員工都缺席了：'+t.absent.map(x=>`${nm(x.a)}（${x.why}）`).join('、'));
     const miss=t.absent&&t.absent.length?`\n\n注意：${t.absent.map(x=>`${nm(x.a)} 負責的「${x.where}」`).join('、')}沒有完成。請在報告開頭說明少了哪些部分，不要假裝那部分已經做好。`:'';
-    const fin=await wrapUp(c,()=>work(c,t,'summary',`老闆的任務：\n${t.prompt}${attFor(t)}\n\n團隊各自的成果（員工只看過分到的附件段落）：\n${cut(prev,9000)}${miss}\n\n請整合成一份給老闆的最終報告：先講結論，再列重點和下一步。老闆只看你這一份，如果需要表格，請以完整附件為準，整合成一份完整的 Markdown 表格放在報告裡。`,'boss','向老闆報告'));
+    const fin=await wrapUp(c,()=>work(c,t,'summary',`老闆的任務：\n${t.prompt}${pre}${attFor(t)}\n\n團隊各自的成果（員工只看過分到的附件段落）：\n${cut(prev,9000)}${miss}\n\n請整合成一份給老闆的最終報告：先講結論，再列重點和下一步。老闆只看你這一份，如果需要表格，請以完整附件為準，整合成一份完整的 Markdown 表格放在報告裡。`,'boss','向老闆報告'));
     t.result=markNote(t,fin);
-  },
-  async meeting(t){
+}
+async function meetRun(t){
     const M=t.meet||null;
     const R2=M?(+M.rounds===3?3:1):Math.max(1,Math.min(3,+S.settings.rounds||2));
     let at=M&&Array.isArray(M.at)?M.at.filter(id=>st(id)).slice(0,6):[];
     if(at.length<2){at=S.staff.filter(s=>s.meet).map(s=>s.id);if(at.length<2)at=[...new Set(at.concat(['gpt','gemini']))].slice(0,Math.max(2,at.length));at=at.slice(0,6)}
+    at=speakOrder(at);
     const ctx=M&&M.ctx?`\n\n補充背景（老闆提供）：\n${M.ctx}`:'',bg=ctx+attPrev(t),bgF=ctx+attFor(t);
     const deep=R2>=3?'這是深入辯論，看到你不同意的觀點就直接指出並說明理由。':'';
     for(const a of at){await go(a,'meet');setA(a,'meeting','開會：'+t.title)}
     let tr='';
     const gone=new Set();
-    for(let r=1;r<=R2;r++)for(const a of at){if(gone.has(a))continue;const here=at.filter(x=>!gone.has(x));let x;try{x=await work(a,t,'speak',`會議主題：\n${t.prompt}${bg}\n\n與會者：${here.map(nm).join('、')}${gone.size?`（${[...gone].map(nm).join('、')} 缺席）`:''}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。${deep}`,'meet','開會：'+t.title)}catch(e){absent(a,t,e,`第 ${r} 輪`);gone.add(a);await go(a,'own');continue}setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
+    for(let r=1;r<=R2;r++)for(const a of at){if(gone.has(a))continue;const here=at.filter(x=>!gone.has(x));let x;try{x=await work(a,t,'speak',`會議主題：\n${t.prompt}${bg}\n\n與會者：${here.map(nm).join('、')}${gone.size?`（${[...gone].map(nm).join('、')} 缺席）`:''}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。${r===1&&a===at.find(x=>!gone.has(x))&&webOn(a)?'你是第一個發言的人：請先上網查和主題有關的資料、數字和最新狀況，整理成重點給後面的同事分析，200 字以內。':'請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。'}${deep}`,'meet','開會：'+t.title)}catch(e){absent(a,t,e,`第 ${r} 輪`);gone.add(a);await go(a,'own');continue}setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
     if(gone.size>=at.length)throw new Error('所有與會者都缺席了：'+t.absent.map(x=>`${nm(x.a)}（${x.why}）`).join('、'));
     const c=S.settings.coordinator;
     const miss=gone.size?`\n\n注意：${[...gone].map(nm).join('、')} 這次缺席，沒有發言。請在結論開頭註明少了他們的意見，不要替他們表態。`:'';
     const fin=await wrapUp(c,()=>work(c,t,'summary',`會議主題：\n${t.prompt}${bgF}\n\n完整討論（與會者只看過附件預覽）：\n${cut(tr,9000)}${miss}\n\n請替這場會議做結論給老闆：共識、還沒解決的分歧、待辦事項（標明負責的員工或老闆）。${attHas(t.att)?'與會者只看過附件預覽，你有完整附件，請以完整附件為準修正他們的說法；老闆只看你這一份，如果需要表格，請整合成一份完整的 Markdown 表格。':''}`,'meet','會議結論'));
     t.result=markNote(t,fin);
-  }
-};
+}
+/* align first: the coordinator reads the order once; clear -> start, vague -> a few concrete questions for the boss */
+function parseAlign(txt){try{const m=String(txt).match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);const q=Array.isArray(j.questions)?j.questions.map(x=>String(x||'').trim().slice(0,200)).filter(Boolean).slice(0,4):[];return j.clear===false&&q.length?q:null}catch(e){return null}}
+async function alignCheck(t){
+  const c=S.settings.coordinator,M=t.meet;
+  const what=t.mode==='meeting'?'會議主題':'命令',who=t.mode==='one'?`（交給 ${nm(t.assignee)}）`:t.mode==='auto'?'（由總管分派）':t.mode==='meeting'?'（要開會討論）':'';
+  const r=await work(c,t,'align',`老闆剛下了一個${what}${who}：\n${t.prompt}${M&&M.ctx?'\n\n補充背景：\n'+M.ctx:''}${attPrev(t)}\n\n開工前請你先看一遍，判斷這個${what}夠不夠清楚。只有缺了會讓成果方向偏掉的關鍵資訊（例如目標、範圍、給誰看、預算或期限、成果形式）才需要問；能合理假設的就不要問，不要為了問而問。需要問的話，最多 3 個問題，每題都要具體，可以附上選項讓老闆好回答。只輸出 JSON，不要其他文字：夠清楚就輸出 {"clear":true}；需要問就輸出 {"clear":false,"questions":["問題1","問題2"]}。`,'own','對齊：'+t.title);
+  return parseAlign(r.text);
+}
+const qaText=t=>(t.qa||[]).map((x,i)=>`${i+1}. 問：${x.q}\n   答：${x.a||'（老闆沒回答，請自行合理判斷）'}`).join('\n');
+/* meeting speaking order: research first, chief strategist last; other staff before the strategist */
+const SPEAK=['cha','gemini','gpt','ma','xie','jian'];
+const spRank=id=>id==='claude'?999:SPEAK.includes(id)?SPEAK.indexOf(id):500;
+const speakOrder=at=>at.map((id,i)=>[id,i]).sort((a,b)=>spRank(a[0])-spRank(b[0])||a[1]-b[1]).map(x=>x[0]);
 let busy=false;
 async function pump(){
   if(busy)return;const t=S.tasks.slice().reverse().find(x=>x.status==='queued');if(!t)return;
   busy=true;t.status='running';t.updated=Date.now();save();renderAll();
   t.absent=[];
-  try{if(!RUN[t.mode])throw new Error('不認得的任務類型');await RUN[t.mode](t);attDrop(t.att);
+  try{if(!RUN[t.mode])throw new Error('不認得的任務類型');
+    let q=null;
+    if(t.align&&!t.aligned){try{q=await alignCheck(t)}catch(e){log('sys','對齊沒成功',`${t.title}：${e.message}，直接開工`,t.id)}if(!q){t.aligned=true;log(S.settings.coordinator,'命令夠清楚',t.title,t.id)}}
+    if(q){t.questions=q;t.status='ask';log(S.settings.coordinator,'先問老闆',q.join('／'),t.id);toast(`總管對「${t.title}」有 ${q.length} 個問題要先問你`)}
+    else{await RUN[t.mode](t);attDrop(t.att);
     if(t.absent.length){const w=[...new Set(t.absent.map(x=>nm(x.a)))].join('、');t.status='partial';log('sys','完成（有人缺席）',`${t.title}：${w} 缺席`,t.id);toast(`「${t.title}」完成了，但 ${w} 缺席`)}
-    else{t.status='done';log('sys','完成',t.title,t.id);toast('「'+t.title+'」完成了')}}
+    else{t.status='done';log('sys','完成',t.title,t.id);toast('「'+t.title+'」完成了')}}}
   catch(e){t.status='failed';t.error=e.message;log('sys','失敗',`${t.title}：${e.message}`,t.id);for(const a in A)if(['working','review','meeting'].includes(A[a].state))setA(a,'error');toast('任務沒完成，原因在任務看板')}
   for(const a in A)A[a].loc='own';
   t.updated=Date.now();save();renderAll();await sleep(300);
   busy=false;pump();
 }
-function modeName(t){return t.mode==='one'?'交給 '+nm(t.assignee):({gpt:'交給 GPT',gemini:'交給 Gemini',auto:'總管分派',meeting:'召開會議'})[t.mode]||t.mode}
+function modeName(t){return (t.mode==='one'?'交給 '+nm(t.assignee):({gpt:'交給 GPT',gemini:'交給 Gemini',auto:'總管分派',meeting:'召開會議'})[t.mode]||t.mode)}
 function newTask(mode){
   const v=$('#cmd').value.trim()||(att?'請參考我附上的檔案，照它的格式做一份相似的表格。':'');if(!v){toast('先輸入任務內容');$('#cmd').focus();return}
-  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),att:takeAtt(),mode,assignee:mode==='one'?($('#who').value||'gpt'):null,projectId:$('#proj').value||'p0',review:$('#rev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:''};
+  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),att:takeAtt(),mode,assignee:mode==='one'?($('#who').value||'gpt'):null,projectId:$('#proj').value||'p0',review:$('#rev').checked,align:$('#align').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:''};
   S.tasks.unshift(t);if(S.tasks.length>300)S.tasks.length=300;S.cur=t.projectId;save();$('#cmd').value='';
   log('boss','下達任務',`${modeName(t)}：${t.title}`,t.id);renderAll();pump();
 }
@@ -1068,7 +1168,7 @@ async function dlTables(text,base){
 const TABS=[['office','主辦公室'],['tasks','任務看板'],['decide','老闆決策'],['usage','財務與用量'],['log','工作日誌'],['projects','專案'],['memory','公司記憶'],['settings','設定']];
 let cur='office';
 function show(h){if(!TABS.some(x=>x[0]===h))h='office';cur=h;for(const [k] of TABS){$('#v-'+k).hidden=k!==h}renderTabs();renderView();}
-function renderTabs(){const n=S.decisions.filter(d=>d.status==='open').length;$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" data-act="tab" data-id="${k}" ${k===cur?'aria-current="page"':''}>${l}${k==='decide'&&n?`<span class="n">${n}</span>`:''}</button>`).join('')}
+function renderTabs(){const n=S.decisions.filter(d=>d.status==='open').length+S.tasks.filter(t=>t.status==='ask').length;$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" data-act="tab" data-id="${k}" ${k===cur?'aria-current="page"':''}>${l}${k==='decide'&&n?`<span class="n">${n}</span>`:''}</button>`).join('')}
 function renderHeader(){const ch=p=>{const d=isDemo(p);return `<span class="chip ${d?'dim':''}"><span class="lat">${PROV[p].name}</span>${homeUse(p)?'家裡電腦':homeOn()&&homeVia(p)!=='off'&&d?'示範＋家裡電腦':d?'示範':homeServes(p)&&!S.settings.forceDemo?'API＋家裡備援':'已連線'}</span>`};$('#hchips').innerHTML=PIDS.map(ch).join('')+`<span class="chip y">今天 ${usd(todayCost())}</span>`}
 function projName(id){const p=S.projects.find(x=>x.id===id);return p?p.name:'日常事務'}
 function renderRoster(){
@@ -1087,23 +1187,27 @@ function renderLog(){const sel=$('#lf'),f=sel.value;sel.innerHTML='<option value
 let tf='all';
 function taskCost(t){return t.steps.reduce((s,x)=>s+(x.cost||0),0)}
 function renderTasks(){
-  const F=[['all','全部'],['active','進行中'],['waiting','等你決定'],['done','完成'],['partial','有人缺席'],['failed','失敗']];
+  const F=[['all','全部'],['active','進行中'],['waiting','等你決定'],['ask','等你回答'],['done','完成'],['partial','有人缺席'],['failed','失敗']];
   $('#tfilter').innerHTML=F.map(([k,l])=>`<button class="btn s ${tf===k?'y':''}" data-act="tf" data-id="${k}">${l}</button>`).join('');
   const L=S.tasks.filter(t=>tf==='all'||(tf==='active'?(t.status==='running'||t.status==='queued'):tf==='done'?isDone(t):t.status===tf));
-  $('#tlist').innerHTML=L.length?L.map(t=>`<div class="task"><div><div class="t">${esc(t.title)}</div><div class="m"><span class="chip t ${t.status==='done'?'':t.status==='failed'?'r':t.status==='waiting'||t.status==='partial'?'y':'b'}">${TSN[t.status]||t.status}</span><span>${esc(modeName(t))}</span><span>${esc(projName(t.projectId))}</span><span>${fmtT(t.created)}</span><span>${usd(taskCost(t))}</span>${t.att?`<span>附件：${esc(t.att.name)}</span>`:''}</div>${t.error?`<div class="sm" style="color:var(--bad)">${esc(t.error)}</div>`:''}${t.status==='partial'&&t.absent?t.absent.map(x=>`<div class="sm" style="color:var(--bad)">${esc(nm(x.a))} 缺席：${esc(x.why)}</div>`).join(''):''}</div><div class="b"><button class="btn s" data-act="open" data-id="${t.id}">查看</button>${t.status==='failed'||t.status==='partial'?`<button class="btn s" data-act="retry" data-id="${t.id}">重試</button>`:''}${t.status==='running'||t.status==='waiting'?'':`<button class="btn s" data-act="delTask" data-id="${t.id}">刪除</button>`}</div></div>`).join(''):'<p class="empty">這裡還沒有任務。</p>';
+  $('#tlist').innerHTML=L.length?L.map(t=>`<div class="task"><div><div class="t">${esc(t.title)}</div><div class="m"><span class="chip t ${t.status==='done'?'':t.status==='failed'?'r':t.status==='waiting'||t.status==='partial'||t.status==='ask'?'y':t.status==='stopped'?'dim':'b'}">${TSN[t.status]||t.status}</span><span>${esc(modeName(t))}</span><span>${esc(projName(t.projectId))}</span><span>${fmtT(t.created)}</span><span>${usd(taskCost(t))}</span>${t.att?`<span>附件：${esc(t.att.name)}</span>`:''}</div>${t.error?`<div class="sm" style="color:var(--bad)">${esc(t.error)}</div>`:''}${t.status==='partial'&&t.absent?t.absent.map(x=>`<div class="sm" style="color:var(--bad)">${esc(nm(x.a))} 缺席：${esc(x.why)}</div>`).join(''):''}</div><div class="b"><button class="btn s" data-act="open" data-id="${t.id}">${t.status==='ask'?'回答問題':'查看'}</button>${t.status==='failed'||t.status==='partial'?`<button class="btn s" data-act="retry" data-id="${t.id}">重試</button>`:''}${t.status==='running'||t.status==='waiting'?'':`<button class="btn s" data-act="delTask" data-id="${t.id}">刪除</button>`}</div></div>`).join(''):'<p class="empty">這裡還沒有任務。</p>';
 }
 function renderModal(){
   const t=S.tasks.find(x=>x.id===openId);if(!t){closeModal();return}
-  const body=t.steps.map(s=>{if(s.kind==='absent')return `<div class="bub" style="--c:var(--bad)"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t r">缺席</span><span>${hm(s.at)}</span></div><div class="bt" style="color:var(--bad)">${esc(s.text)}</div></div>`;let txt=s.text;if(s.kind==='plan'&&t.plan)txt=t.plan.plan+'\n'+t.plan.steps.map((x,i)=>stepLine(t,x,i)).join('\n')+(t.plan.brief?'\n\n附件重點：'+t.plan.brief:'');return `<div class="bub" style="--c:${esc(ag(s.a).color)}"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t ${s.kind==='summary'?'y':s.kind==='review'?'':'b'}">${KIND[s.kind]}</span><span>${hm(s.at)}</span>${s.route==='home'?`<span class="chip t${s.why?' y':''}" title="${esc(s.why)}">${s.why?'改用家裡電腦':'家裡電腦'}</span>`:s.route==='api'?(s.why?`<span class="chip t y" title="${esc(s.why)}">改用 API</span>`:'<span class="chip t">API</span>'):''}${s.model?`<span>${esc(s.model)}</span>`:''}<span>${s.tin+s.tout} tokens · ${s.route==='home'&&!s.demo?(HACC[s.prov||'claude']||'帳號')+' 額度':s.demo?'示範':usd(s.cost)}</span></div>${s.why&&(s.route==='api'||s.route==='home')?`<div class="sm" style="color:var(--acc)">${esc(s.why)}，這一步改用${s.demo?'（示範）':''}${s.route==='home'?'家裡電腦':` ${PROV[s.prov||'claude']?PROV[s.prov||'claude'].name:''} API 金鑰`}。</div>`:''}<div class="bt">${esc(txt)}</div></div>`}).join('');
+  const keep=[...document.querySelectorAll('#modal [data-qa]')].filter(e=>e.dataset.t===t.id).map(e=>e.value);
+  const body=t.steps.map(s=>{if(s.kind==='go')return `<div class="bub" style="--c:#ffb547"><div class="bh"><b>老闆</b><span class="chip t y">回答問題</span><span>${hm(s.at)}</span></div><div class="bt">${esc(s.text)}</div></div>`;if(s.kind==='absent')return `<div class="bub" style="--c:var(--bad)"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t r">缺席</span><span>${hm(s.at)}</span></div><div class="bt" style="color:var(--bad)">${esc(s.text)}</div></div>`;let txt=s.text;if(s.kind==='align'){const q=parseAlign(s.text);txt=q?'開工前想先問老闆：\n'+q.map((x,i)=>`${i+1}. ${x}`).join('\n'):'命令夠清楚，直接開工。'}if(s.kind==='plan'&&t.plan)txt=t.plan.plan+'\n'+t.plan.steps.map((x,i)=>stepLine(t,x,i)).join('\n')+(t.plan.brief?'\n\n附件重點：'+t.plan.brief:'');return `<div class="bub" style="--c:${esc(ag(s.a).color)}"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t ${s.kind==='summary'?'y':s.kind==='review'?'':'b'}">${KIND[s.kind]}</span><span>${hm(s.at)}</span>${s.route==='home'?`<span class="chip t${s.why?' y':''}" title="${esc(s.why)}">${s.why?'改用家裡電腦':'家裡電腦'}</span>`:s.route==='api'?(s.why?`<span class="chip t y" title="${esc(s.why)}">改用 API</span>`:'<span class="chip t">API</span>'):''}${s.webN||s.src?`<span class="chip t">上網查過${s.webN?` ${s.webN} 次`:''}</span>`:''}${s.webMiss?`<span class="chip t y" title="${esc(s.webMiss)}">沒查到網路資料</span>`:''}${s.webSkip?'<span class="chip t dim">家裡電腦不上網</span>':''}${s.model?`<span>${esc(s.model)}</span>`:''}<span>${s.tin+s.tout} tokens · ${s.route==='home'&&!s.demo?(HACC[s.prov||'claude']||'帳號')+' 額度':s.demo?'示範':usd(s.cost)}</span></div>${s.why&&(s.route==='api'||s.route==='home')?`<div class="sm" style="color:var(--acc)">${esc(s.why)}，這一步改用${s.demo?'（示範）':''}${s.route==='home'?'家裡電腦':` ${PROV[s.prov||'claude']?PROV[s.prov||'claude'].name:''} API 金鑰`}。</div>`:''}<div class="bt">${esc(txt)}</div>${s.webMiss?`<div class="sm" style="color:var(--acc)">網路搜尋沒成功（${esc(s.webMiss)}），這一步是沒上網的回答。</div>`:''}${s.webSkip?'<div class="sm mut">這一步走家裡電腦，網路搜尋開關暫時沒作用。</div>':''}${srcHTML(s)}</div>`}).join('');
   $('#modal').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="chip ${t.status==='failed'?'r':t.status==='done'?'':'y'}">${TSN[t.status]||t.status}</span></div>
   <p class="sm mut">${esc(modeName(t))} · ${esc(projName(t.projectId))} · ${fmtT(t.created)} · 共 ${usd(taskCost(t))}</p>
-  <div class="bub" style="--c:#ffb547"><div class="bh"><b>老闆</b><span>${hm(t.created)}</span></div><div class="bt">${esc(t.prompt)}</div></div>
+  <div class="bub" style="--c:#ffb547"><div class="bh"><b>老闆</b><span>${hm(t.created)}</span></div><div class="bt">${esc(t.prompt0||t.prompt)}</div></div>
   ${t.att?`<p class="sm mut">附件：${esc(t.att.name)} · ${esc(attDesc(t.att))}${t.mode==='auto'||t.mode==='meeting'?' · 只有總管讀全文':''}</p>`:''}
-  ${t.meet?`${t.meet.ctx?`<div class="bub" style="--c:#ffb547"><div class="bh"><b>補充背景</b></div><div class="bt">${esc(t.meet.ctx)}</div></div>`:''}<p class="sm mut">與會者：${esc((t.meet.at||[]).map(nm).join('、'))} · ${+t.meet.rounds===3?'深入辯論（3 輪）':'快速會議（1 輪）'}</p>`:''}
+  ${t.meet?`${t.meet.ctx?`<div class="bub" style="--c:#ffb547"><div class="bh"><b>補充背景</b></div><div class="bt">${esc(t.meet.ctx)}</div></div>`:''}<p class="sm mut">發言順序：${esc(speakOrder((t.meet.at||[]).filter(id=>st(id))).map(nm).join(' → '))} · ${+t.meet.rounds===3?'深入辯論（3 輪）':'快速會議（1 輪）'}</p>`:''}
   ${body||'<p class="empty">員工還在處理，請稍等。</p>'}
+  ${t.status==='ask'?`<div class="gobox"><b>開工前，總管想先問你幾件事。</b><p class="sm mut" style="margin:4px 0 0">答完按「回答並開工」，總管就照你的回答開工，不會再問第二次。不確定的可以空著，員工會自己合理判斷。</p>${(t.questions||[]).map((q,i)=>`<label for="qa${i}">${i+1}. ${esc(q)}</label><textarea id="qa${i}" data-qa data-t="${t.id}" rows="2" maxlength="1000"></textarea>`).join('')}<div class="row" style="margin-top:10px"><button class="btn y" data-act="goTask" data-id="${t.id}">回答並開工</button><button class="btn" data-act="stopTask" data-id="${t.id}">不做了</button></div></div>`:''}
   ${t.error?`<p style="color:var(--bad)">${esc(t.error)}</p>`:''}
   <div class="row" style="margin-top:12px">${t.result?'<button class="btn y" data-act="copyRes">複製最終結果</button>':''}${t.result&&findTables(t.result).length?`<button class="btn" data-act="xlsx" data-id="${t.id}:r">最終結果下載成 Excel</button>`:''}<button class="btn" data-act="close">關閉</button></div>`;
+  keep.forEach((v,i)=>{const e=$('#qa'+i);if(e)e.value=v});
 }
+function srcHTML(s){if(!s.src||!s.src.length)return '';const L=s.src.filter(x=>/^https?:\/\//i.test(x.u));if(!L.length)return '';return `<div class="srcs"><b>來源</b>${L.map((x,i)=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${i+1}. ${esc(x.t)}</a>`).join('')}</div>${s.gse?`<iframe class="gse" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Google 搜尋建議" srcdoc="${esc(s.gse)}"></iframe>`:''}`}
 function openModal(id){openId=id;renderModal();$('#ovl').hidden=false}
 function closeModal(){openId=null;$('#ovl').hidden=true}
 /* ---------- meeting form ---------- */
@@ -1121,6 +1225,7 @@ function openMeet(){
   <div class="flab"><b id="mtDLab">討論深度</b></div>
   <div class="seg" id="mtDepth" role="group" aria-labelledby="mtDLab"></div>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="mtRev"> 結論請品管審查</label>
+  <label class="chk"><input type="checkbox" id="mtAlign" checked> 總管先對齊問題（主題太模糊時，先問你再開會）</label>
   ${att?`<p class="sm">附件「${esc(att.name)}」只有總管 ${esc(nm(S.settings.coordinator))} 會讀全文來做結論；與會者只看預覽（${att.kind==='doc'?'大綱和開頭一段':'欄位名稱和前 20 列'}），省費用。</p>`:''}
   <p class="sm mut" id="mtEst"></p>
   <div class="row" style="margin-top:12px"><button class="btn y" data-act="meetStart">開始開會</button><button class="btn" data-act="close">取消</button></div>`;
@@ -1139,13 +1244,13 @@ function refocus(box,id){const w=$(box),b=w&&w.querySelector&&w.querySelector(`[
 function startMeeting(){
   const v=$('#mtTopic').value.trim();if(!v){toast('先寫會議議題');$('#mtTopic').focus();return}
   const at=S.staff.map(s=>s.id).filter(id=>meetPick.has(id)).slice(0,6);if(at.length<2){toast('至少要選 2 位與會者');return}
-  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode:'meeting',assignee:null,projectId:$('#proj').value||'p0',review:$('#mtRev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:'',att:takeAtt(),meet:{ctx:$('#mtCtx').value.trim().slice(0,4000),at,rounds:meetDepth===3?3:1}};
+  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode:'meeting',assignee:null,projectId:$('#proj').value||'p0',review:$('#mtRev').checked,align:$('#mtAlign').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:'',att:takeAtt(),meet:{ctx:$('#mtCtx').value.trim().slice(0,4000),at,rounds:meetDepth===3?3:1}};
   S.tasks.unshift(t);if(S.tasks.length>300)S.tasks.length=300;S.cur=t.projectId;save();$('#cmd').value='';closeModal();
   log('boss','下達任務',`召開會議：${t.title}（${at.length} 人，${t.meet.rounds===3?'深入辯論':'快速會議'}）`,t.id);renderAll();pump();
 }
 function renderDecide(){
-  const op=S.decisions.filter(d=>d.status==='open');
-  $('#dopen').innerHTML=op.length?op.map(d=>`<div class="dec"><span class="chip y">${d.type==='budget'?'預算':'分派計畫'}</span> <span class="sm mut">${fmtT(d.at)}</span><div class="bt">${esc(d.text)}</div><div class="row"><button class="btn y" data-act="ok" data-id="${d.id}">核准</button><button class="btn" data-act="no" data-id="${d.id}">否決</button><button class="btn s" data-act="open" data-id="${d.taskId}">看任務</button></div></div>`).join(''):'<p class="empty">目前沒有等你決定的事。</p>';
+  const op=S.decisions.filter(d=>d.status==='open'),pl=S.tasks.filter(t=>t.status==='ask');
+  $('#dopen').innerHTML=pl.map(t=>`<div class="dec"><span class="chip y">總管有問題</span> <span class="sm mut">${fmtT(t.updated)}</span><div class="bt">${esc(t.title)}（${esc(modeName(t))}）\n${(t.questions||[]).map((q,i)=>`${i+1}. ${esc(q)}`).join('\n')}</div><div class="row"><button class="btn y" data-act="open" data-id="${t.id}">回答問題</button></div></div>`).join('')+(op.length||pl.length?'':'<p class="empty">目前沒有等你決定的事。</p>')+(op.length?op.map(d=>`<div class="dec"><span class="chip y">${d.type==='budget'?'預算':'分派計畫'}</span> <span class="sm mut">${fmtT(d.at)}</span><div class="bt">${esc(d.text)}</div><div class="row"><button class="btn y" data-act="ok" data-id="${d.id}">核准</button><button class="btn" data-act="no" data-id="${d.id}">否決</button><button class="btn s" data-act="open" data-id="${d.taskId}">看任務</button></div></div>`).join(''):'');
   const hi=S.decisions.filter(d=>d.status!=='open').slice(0,30);
   $('#dhist').innerHTML=hi.length?hi.map(d=>`<div class="task"><div><div class="bt sm">${esc(d.text)}</div><div class="m"><span>${fmtT(d.at)}</span></div></div><div class="b"><span class="chip ${d.status==='ok'?'':d.status==='no'?'r':'dim'}">${d.status==='ok'?'核准':d.status==='no'?'否決':'已失效'}</span></div></div>`).join(''):'<p class="empty">還沒有決策紀錄。</p>';
   const s=S.settings;$('#sApprove').checked=!!s.approvePlan;$('#sBudget').value=s.budget;
@@ -1169,7 +1274,7 @@ function renderProjects(){
   <div class="row" style="margin-top:10px">${S.cur===p.id?'':`<button class="btn s" data-act="curProj" data-id="${p.id}">設為目前專案</button>`}${p.id==='p0'?'':`<button class="btn s" data-act="delProj" data-id="${p.id}">刪除專案</button>`}</div></div>`}).join('');
 }
 function renderProjSel(){$('#proj').innerHTML=S.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===S.cur?'selected':''}>${esc(p.name)}</option>`).join('')}
-function renderMemory(){$('#mlist').innerHTML=S.memory.length?S.memory.map(m=>`<div class="mem ${m.on?'':'off'}"><div><div class="tx">${esc(m.text)}</div><div class="sm mut">${esc(nm(m.src))} · ${fmtT(m.at)}</div></div><div class="row"><button class="btn s" data-act="togMem" data-id="${m.id}">${m.on?'停用':'啟用'}</button><button class="btn s" data-act="delMem" data-id="${m.id}">刪除</button></div></div>`).join(''):'<p class="empty">公司還沒有記憶。</p>'}
+function renderMemory(){const P=S.memPending||[];$('#mpend').innerHTML=P.length?`<div class="panel"><h3>等你確認（${P.length} 條）</h3><p class="sm mut">員工建議存進公司記憶的內容。按「同意」才會存，之後每次交辦都會附上。</p>${P.map(m=>`<div class="mem pend"><div><div class="tx">${esc(m.text)}</div><div class="sm mut">${esc(nm(m.src))} 建議 · ${fmtT(m.at)}</div></div><div class="row"><button class="btn s y" data-act="okMem" data-id="${m.id}">同意</button><button class="btn s" data-act="noMem" data-id="${m.id}">不要</button></div></div>`).join('')}${P.length>1?'<div class="row" style="margin-top:10px"><button class="btn s" data-act="okMemAll">全部同意</button><button class="btn s" data-act="noMemAll">全部不要</button></div>':''}</div>`:'';$('#mlist').innerHTML=S.memory.length?S.memory.map(m=>`<div class="mem ${m.on?'':'off'}"><div><div class="tx">${esc(m.text)}</div><div class="sm mut">${esc(nm(m.src))} · ${fmtT(m.at)}</div></div><div class="row"><button class="btn s" data-act="togMem" data-id="${m.id}">${m.on?'停用':'啟用'}</button><button class="btn s" data-act="delMem" data-id="${m.id}">刪除</button></div></div>`).join(''):'<p class="empty">公司還沒有記憶。</p>'}
 function renderSettings(){
   const s=S.settings;
   for(const [id,a,ph] of [['kg','gpt','sk-...'],['km','gemini','AIza...'],['kc','claude','sk-ant-...']]){const el=$('#'+id);el.disabled=HOSTED;el.value='';el.placeholder=K[a]?'已儲存（不顯示內容）':ph}
@@ -1180,8 +1285,9 @@ function renderSettings(){
    $('#hs').textContent=HOSTED?'claude.ai 預覽裡不能連家裡電腦。':!s.homeOn?'目前關閉：三家都用 API 金鑰。':homeReady()?`目前打開（${homeCfg().urls.map(hostOf).join('、')}）：${PIDS.map(vt).join('；')}。`:'已打開，但還沒填位址或通行碼，先全部用 API 金鑰。'}
   $('#sDemo').checked=!!s.forceDemo;{const df=s.demoFail||{};$('#sFail').innerHTML='<option value="">不模擬</option>'+S.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#sFail').value=st(df.id)?df.id:'';$('#sFailM').value=df.mode==='once'?'once':'always'}$('#mg').value=s.models.gpt;$('#mm').value=s.models.gemini;$('#mc').value=s.models.claude;$('#mk').value=s.coordModel||'';coordNote();
   $('#pgi').value=s.price.gpt.in;$('#pgo').value=s.price.gpt.out;$('#pmi').value=s.price.gemini.in;$('#pmo').value=s.price.gemini.out;$('#pci').value=s.price.claude.in;$('#pco').value=s.price.claude.out;$('#pki').value=s.price.coord.in;$('#pko').value=s.price.coord.out;
-  $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型（留空就用這家在上面設定的模型）</label><input data-f="model" spellcheck="false" value="${esc(x.model||'')}" placeholder="${esc(S.settings.models[x.engine]||'')}"><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label></div>`).join('');
+  $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型（留空就用這家在上面設定的模型）</label><input data-f="model" spellcheck="false" value="${esc(x.model||'')}" placeholder="${esc(S.settings.models[x.engine]||'')}"><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label><label class="chk"><input type="checkbox" data-f="web" ${x.web?'checked':''}> 網路搜尋（發言前先上網查，回答附來源）</label><p class="sm mut wnote" data-wn>${webNoteText(x.engine)}</p></div>`).join('');
 }
+function webNoteText(e){return esc(WEBNOTE[e]||'')+(S.settings.homeOn&&!HOSTED&&homeVia(e)!=='off'?' 走家裡電腦（'+esc(HCLI[e]||'')+'）回答時，這個開關暫時沒作用。':'')}
 function coordNote(){const c=st(S.settings.coordinator),m=$('#mk').value.trim(),el=$('#mkn');if(!c){el.textContent='';return}const e=c.engine;el.textContent=!m?`留空時，總管 ${c.name} 用一般的 ${PROV[e].name} 模型。`:modelEng(m)===e?`目前總管是 ${c.name}（${PROV[e].name}），規劃和會議結論會用這個模型。`:`這個模型不是 ${PROV[e].name} 的，總管 ${c.name} 會改用一般的 ${PROV[e].name} 模型。要用它，請把總管換成用 ${PROV[modelEng(m)].name} 的員工。`;el.style.color=m&&modelEng(m)!==e?'var(--bad)':''}
 function renderView(){({office:()=>{renderRoster();renderTicker();renderProjSel();renderWho()},tasks:renderTasks,decide:renderDecide,usage:renderUsage,log:renderLog,projects:renderProjects,memory:renderMemory,settings:renderSettings})[cur]()}
 function renderAll(){renderHeader();renderTabs();renderRoster();renderTicker();if(cur!=='office'&&cur!=='settings')renderView();if(openId)renderModal()}
@@ -1203,6 +1309,8 @@ const ACT={
   open:id=>openModal(id),close:closeModal,
   retry:id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t.status='queued';t.error='';t.absent=[];t.steps=[];t.result='';t.plan=null;save();log('boss','重試',t.title,t.id);renderAll();renderTasks();pump()},
   delTask:id=>{S.tasks=S.tasks.filter(x=>x.id!==id);save();renderTasks();labelHQ()},
+  goTask:id=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.status!=='ask')return;const qs=t.questions||[];t.qa=qs.map((q,i)=>{const el=openId===id?$('#qa'+i):null;return{q,a:el?el.value.trim().slice(0,1000):''}});if(!t.prompt0)t.prompt0=t.prompt;t.prompt=t.prompt0+'\n\n開工前總管問過老闆，老闆的回答：\n'+qaText(t);t.aligned=true;t.status='queued';t.error='';t.updated=Date.now();addStep(t,'boss','go',qaText(t));log('boss','回答並開工',t.title,t.id);renderAll();toast('開工了：「'+t.title+'」');pump()},
+  stopTask:id=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.status!=='ask')return;t.status='stopped';attDrop(t.att);t.updated=Date.now();save();log('boss','不執行',t.title,t.id);renderAll()},
   attPick:()=>{$('#attFile').click()},
   attDel:()=>{att=null;pvOpen=false;renderAtt();toast('已移除附件')},
   pvTog:()=>{pvOpen=!pvOpen;renderAtt()},
@@ -1219,6 +1327,10 @@ const ACT={
   addMem:()=>{const v=$('#mt').value.trim();if(!v)return;S.memory.unshift({id:uid(),text:v.slice(0,300),at:Date.now(),src:'boss',on:true});save();$('#mt').value='';renderMemory();toast('記住了')},
   togMem:id=>{const m=S.memory.find(x=>x.id===id);if(m){m.on=!m.on;save();renderMemory()}},
   delMem:id=>{S.memory=S.memory.filter(x=>x.id!==id);save();renderMemory()},
+  okMem:id=>{const m=S.memPending.find(x=>x.id===id);if(!m)return;S.memPending=S.memPending.filter(x=>x.id!==id);if(!S.memory.some(x=>x.text===m.text))S.memory.unshift({id:uid(),text:m.text,at:Date.now(),src:m.src,on:true});log('boss','記憶',m.text,m.taskId);save();labelHQ();renderMemory();toast('存進公司記憶了')},
+  noMem:id=>{S.memPending=S.memPending.filter(x=>x.id!==id);save();labelHQ();renderMemory()},
+  okMemAll:()=>{for(const m of S.memPending.slice().reverse())if(!S.memory.some(x=>x.text===m.text)){S.memory.unshift({id:uid(),text:m.text,at:Date.now(),src:m.src,on:true});log('boss','記憶',m.text,m.taskId)}S.memPending=[];save();labelHQ();renderMemory();toast('全部存進公司記憶了')},
+  noMemAll:()=>{S.memPending=[];save();labelHQ();renderMemory()},
   clearLog:()=>{S.log=[];save();renderLog();renderTicker()},
   resetUsage:()=>{S.usage=DEF().usage;S.override={};save();renderUsage();renderHeader();labelHQ()},
   saveKeys:()=>{if(HOSTED){toast('預覽裡不能存金鑰');return}const g=$('#kg').value.trim(),m=$('#km').value.trim(),c=$('#kc').value.trim();if(!g&&!m&&!c){toast('欄位是空的');return}if(g)K.gpt=g;if(m)K.gemini=m;if(c)K.claude=c;saveK();renderSettings();renderHeader();renderRoster();toast('金鑰已存在這個瀏覽器')},
@@ -1251,7 +1363,7 @@ const ACT={
     }catch(e){toast('查詢失敗：'+e.message)}
   },
   saveSet:()=>{const s=S.settings;s.models.gpt=$('#mg').value.trim()||s.models.gpt;s.models.gemini=$('#mm').value.trim()||s.models.gemini;s.models.claude=$('#mc').value.trim()||s.models.claude;s.coordModel=$('#mk').value.trim();s.price.gpt={in:+$('#pgi').value||0,out:+$('#pgo').value||0};s.price.gemini={in:+$('#pmi').value||0,out:+$('#pmo').value||0};s.price.claude={in:+$('#pci').value||0,out:+$('#pco').value||0};s.price.coord={in:+$('#pki').value||0,out:+$('#pko').value||0};
-    for(const el of document.querySelectorAll('#slist .sedit')){const x=st(el.dataset.sid);if(!x)continue;const f=k=>el.querySelector(`[data-f="${k}"]`);x.name=f('name').value.trim().slice(0,12)||x.name;x.engine=PROV[f('engine').value]?f('engine').value:'gpt';x.role=f('role').value.trim().slice(0,200)||x.role;x.meet=f('meet').checked;const m=f('model').value.trim().slice(0,80);x.model=m;if(m){const k=KNOWNP[m];x.pin=f('pin').value===''&&k?k[0]:+f('pin').value||0;x.pout=f('pout').value===''&&k?k[1]:+f('pout').value||0;if(modelEng(m)!==x.engine)toast(`${x.name} 的專屬模型不是 ${PROV[x.engine].name} 的，會先用一般模型`)}else{x.pin=0;x.pout=0}}
+    for(const el of document.querySelectorAll('#slist .sedit')){const x=st(el.dataset.sid);if(!x)continue;const f=k=>el.querySelector(`[data-f="${k}"]`);x.name=f('name').value.trim().slice(0,12)||x.name;x.engine=PROV[f('engine').value]?f('engine').value:'gpt';x.role=f('role').value.trim().slice(0,200)||x.role;x.meet=f('meet').checked;x.web=f('web').checked;const m=f('model').value.trim().slice(0,80);x.model=m;if(m){const k=KNOWNP[m];x.pin=f('pin').value===''&&k?k[0]:+f('pin').value||0;x.pout=f('pout').value===''&&k?k[1]:+f('pout').value||0;if(modelEng(m)!==x.engine)toast(`${x.name} 的專屬模型不是 ${PROV[x.engine].name} 的，會先用一般模型`)}else{x.pin=0;x.pout=0}}
     save();renderHeader();renderRoster();renderWho();toast('設定已儲存')},
   copyData:()=>navigator.clipboard.writeText(exportData()).then(()=>toast('備份已複製，金鑰不在裡面'),()=>toast('這裡不能複製，請改用下載')),
   dlData:()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));a.download='ai-office-backup-'+dayKey()+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){toast('這裡不能下載，請改用複製')}},
@@ -1268,6 +1380,7 @@ $('#sApprove').addEventListener('change',e=>{S.settings.approvePlan=e.target.che
 $('#sBudget').addEventListener('change',e=>{S.settings.budget=Math.max(0,+e.target.value||0);save();renderHeader();labelHQ()});
 $('#sCoord').addEventListener('change',e=>{S.settings.coordinator=e.target.value;save()});
 $('#mk').addEventListener('input',coordNote);
+$('#slist').addEventListener('change',e=>{const el=e.target;if(el.dataset.f!=='engine')return;const box=el.closest('.sedit'),n=box&&box.querySelector('[data-wn]');if(n)n.innerHTML=webNoteText(el.value)});
 $('#sRounds').addEventListener('change',e=>{S.settings.rounds=+e.target.value;save()});
 const setFail=()=>{S.settings.demoFail={id:$('#sFail').value,mode:$('#sFailM').value==='once'?'once':'always'};save();if($('#sFail').value)toast(`示範模式下，${nm($('#sFail').value)} 會${$('#sFailM').value==='once'?'忙碌一次後恢復':'一直忙碌'}`)};
 $('#sFail').addEventListener('change',setFail);$('#sFailM').addEventListener('change',setFail);
