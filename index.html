@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的 AI 像素總部</title>
-<meta name="claude:search" content="一間像素風格的 AI 公司總部，四欄小房間排成整棟辦公室：GPT、Gemini 和研究、工程、品管、文案員工各有座位，還有會議室、董事長室和任務、記憶、伺服器等功能房間。你下指令指派給員工、讓總管拆解分派，或召開會議；頁面保存任務看板、董事長決策、API 用量與費用估算、工作日誌、專案和公司記憶。深夜色調的像素遊戲畫面，像模擬經營遊戲的辦公室。">
+<meta name="claude:search" content="一間像素風格的 AI 公司總部，四欄小房間排成整棟辦公室：GPT 技術長、Gemini 分析判斷長、Claude 總策略長，以及研究員查查、工程師碼農、品管檢驗、文案創作各有座位，還有會議室、老闆的房間和任務、記憶、伺服器等功能房間。你下指令指派給員工、讓總管拆解分派，或召開會議；頁面保存任務看板、老闆決策、API 用量與費用估算、工作日誌、專案和公司記憶；指令可以附加 Excel 或 CSV，員工做出的表格能下載成 Excel。深夜色調的像素遊戲畫面，像模擬經營遊戲的辦公室。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -58,6 +58,8 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .rn{position:absolute;left:2px;bottom:2px;font-size:clamp(10px,2.5vw,13px);line-height:1.25;color:#fff;background:rgba(5,4,15,.78);padding:0 4px;white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;text-align:left}
 .rs{position:absolute;right:2px;top:2px;font-size:clamp(10px,2.3vw,12px);line-height:1.25;padding:0 4px;border:1px solid var(--sh);white-space:nowrap;background:#3a3760;color:var(--ink)}
 .rs.working{background:var(--acc);color:#1d1600}.rs.done,.rs.on{background:var(--ok);color:#0b2a10}.rs.error,.rs.alert{background:var(--bad);color:#fff}.rs.meeting,.rs.review{background:#3550a8;color:#fff}
+.tags{position:absolute;inset:0;pointer-events:none;z-index:1}
+.tag{position:absolute;left:0;top:0;font-size:clamp(9px,2.2vw,12px);line-height:1.2;padding:0 3px;color:var(--c);background:rgba(5,4,15,.85);border:1px solid var(--c);white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis}
 .wb{position:absolute;left:8%;right:8%;top:8%;font-size:clamp(10px,2.5vw,13px);line-height:1.3;color:#14122b;background:#ecebff;border:2px solid #000;padding:1px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
 .mate{background:var(--panel);border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);border-left:6px solid var(--c);padding:10px;display:flex;gap:10px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%}
@@ -119,6 +121,18 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .dec{border:2px solid var(--acc);background:#2a2410;padding:12px;margin:10px 0}
 .dec .bt{margin:6px 0 10px}
 footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
+.att{border:2px dashed var(--acc);background:#151232;padding:8px 10px;margin-top:8px}
+.att[hidden]{display:none}
+.att b{overflow-wrap:anywhere}
+.pv{max-height:55vh;overflow:auto;margin-top:8px;border-top:2px solid var(--line);padding-top:6px;-webkit-overflow-scrolling:touch}
+.pvs{border:2px solid var(--line);background:var(--bg);padding:6px 8px;margin:6px 0}
+.pvs .ph{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.pvs .ph b{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.pvp{display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--line);padding:6px 0}
+.pvp .tx{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--ink)}
+.pvp .btn{flex:none;min-width:44px}
+.hfl{white-space:pre-wrap;overflow-wrap:anywhere}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media(max-width:420px){.acts{grid-template-columns:1fr 1fr}.acts .btn:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.live{animation:none}}
 </style>
@@ -135,8 +149,10 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
   <div class="banner" id="hostNote" hidden>你現在是在 claude.ai 裡預覽，這裡不能連到外部 API，所以員工會用示範內容回答。要真的用你的 GPT、Gemini 和 Claude，請用檔案版在自己的瀏覽器打開。</div>
   <div class="hq" id="hq"></div>
   <div class="panel" id="cmdPanel">
-    <h3>董事長下指令</h3>
+    <h3>老闆下指令</h3>
     <textarea id="cmd" rows="3" placeholder="例如：幫我規劃下週新產品發表會的流程和分工"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn s" type="button" data-act="attPick">附加檔案</button><input type="file" id="attFile" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt,.md,.markdown,.pdf,.pptx,.docx,.ppt,.doc" hidden><span class="sm mut">可附 Excel、CSV、PDF、PPT（.pptx）、Word（.docx）、Markdown（.md）、文字檔（.txt）</span></div>
+    <div class="att" id="attBox" hidden></div>
     <div class="grid2">
       <div><label for="who">交給誰</label><select id="who"></select></div>
       <div><label for="proj">專案</label><select id="proj"></select></div>
@@ -162,7 +178,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 </section>
 
 <section id="v-decide" hidden>
-  <h2>董事長決策中心</h2>
+  <h2>老闆決策中心</h2>
   <p class="mut">需要你拍板的事會出現在這裡，例如總管的分派計畫，或今天的費用到了上限。</p>
   <div id="dopen"></div>
   <div class="panel">
@@ -239,6 +255,37 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
       <button class="btn r" data-act="clearKeys">清除金鑰</button>
     </div>
     <label class="chk"><input type="checkbox" id="sDemo"> 先用示範模式（不呼叫 API、不花錢）</label>
+    <div class="grid2" style="margin-top:8px">
+      <div><label for="sFail">測試用：示範模式下讓這位員工出錯</label><select id="sFail"></select></div>
+      <div><label for="sFailM">出錯的方式</label><select id="sFailM"><option value="always">一直忙碌（重試 3 次仍失敗，會缺席）</option><option value="once">暫時忙碌（重試一次就好）</option></select></div>
+    </div>
+    <p class="sm mut">只在那位員工是示範模式時有作用，用來看自動重試和缺席的樣子；示範時重試的等待會縮短。測完記得改回「不模擬」。</p>
+  </div>
+  <div class="panel" id="homeP">
+    <h3>家裡電腦（改用你的 Claude Pro、ChatGPT、Google AI 帳號額度）</h3>
+    <p class="sm mut">打開後，每一家 AI 可以各自選先用 API 還是先用家裡電腦。家裡電腦上：Claude 員工用 Claude Code（Claude Pro），GPT 員工用 Codex（ChatGPT 帳號），Gemini 員工用 Antigravity（Google 帳號），都不花 API 費用。先用的那邊失敗（連不到、額度用完、沒登入，或 API 重試 3 次仍失敗），會跳出提示，這一步改用另一邊試一次；兩邊都不行，那位員工這一步就缺席。下一步又從先用的那邊開始，不會來回一直試。任務裡會標出每一步走的是「家裡電腦」還是「API」。位址和通行碼只存在這個瀏覽器，不會出現在備份裡。</p>
+    <label class="chk"><input type="checkbox" id="hOn"> 打開家裡電腦</label>
+    <div class="grid2" id="hVia" style="margin-top:6px">
+      <div><label for="hvclaude">Claude 員工</label><select id="hvclaude" data-hv="claude"><option value="home">家裡電腦優先，不行再用 API</option><option value="api">API 優先，不行再用家裡電腦</option><option value="off">只用 API</option></select></div>
+      <div><label for="hvgpt">GPT 員工</label><select id="hvgpt" data-hv="gpt"><option value="home">家裡電腦優先，不行再用 API</option><option value="api">API 優先，不行再用家裡電腦</option><option value="off">只用 API</option></select></div>
+      <div><label for="hvgemini">Gemini 員工</label><select id="hvgemini" data-hv="gemini"><option value="home">家裡電腦優先，不行再用 API</option><option value="api">API 優先，不行再用家裡電腦</option><option value="off">只用 API</option></select></div>
+    </div>
+    <p class="sm mut">ChatGPT 免費版的 Codex 額度很小，很快會用完，用完會自動改用 GPT API。</p>
+    <label for="hu1">家裡電腦位址 1</label>
+    <input id="hu1" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://my-pc.tail1234.ts.net">
+    <label for="hu2">家裡電腦位址 2（選填，另一台電腦；第 1 台連不到時再試這台）</label>
+    <input id="hu2" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://my-linux.tail1234.ts.net">
+    <label for="hp">通行碼（中繼程式第一次啟動時印出來的那串）</label>
+    <input id="hp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="sm" id="hs"></p>
+    <p class="sm" id="hTest" hidden style="white-space:pre-line"></p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn y" data-act="saveHome">儲存家裡電腦設定</button>
+      <button class="btn" data-act="testHome">測試家裡電腦</button>
+      <button class="btn r" data-act="clearHome">清除</button>
+    </div>
+    <div style="margin-top:8px"><label for="hDemo">測試用：示範模式下，家裡電腦會</label><select id="hDemo"><option value="ok">正常回答</option><option value="down">連不到</option><option value="limit">額度用完</option></select></div>
+    <p class="sm mut">只在「示範模式」打勾、而且上面的開關打開時有作用，用來看改用 API 的提示長什麼樣子。</p>
   </div>
   <div class="panel">
     <h3>模型與單價</h3>
@@ -301,20 +348,24 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const PROV={gpt:{name:'GPT',color:'#35d0b0'},gemini:{name:'Gemini',color:'#8aa3ff'},claude:{name:'Claude',color:'#f0956a'}};
 const PIDS=Object.keys(PROV);
-const KIND={work:'執行',plan:'規劃',review:'審查',speak:'發言',summary:'結論'};
+const KIND={work:'執行',plan:'規劃',review:'審查',speak:'發言',summary:'結論',absent:'缺席'};
 const STN={idle:'待命',working:'工作中',meeting:'開會中',review:'審查中',done:'完成',error:'出錯'};
-const TSN={queued:'排隊中',running:'進行中',waiting:'等你決定',done:'完成',failed:'失敗'};
+const TSN={queued:'排隊中',running:'進行中',waiting:'等你決定',done:'完成',partial:'完成（有人缺席）',failed:'失敗'};
+const isDone=t=>t.status==='done'||t.status==='partial';
 const SKEY='aipo_data_v1',KKEY='aipo_keys_v1';
 const DSTAFF=()=>[
- {id:'gpt',name:'GPT',engine:'gpt',role:'技術長，負責技術方案和把事情做出來',color:'#35d0b0',look:'gpt',room:'GPT 辦公室',meet:true},
- {id:'gemini',name:'Gemini',engine:'gemini',role:'研究長，負責分析、整理觀點和檢查盲點',color:'#8aa3ff',look:'gemini',room:'Gemini 辦公室',meet:true},
- {id:'claude',name:'Claude',engine:'claude',role:'策略長，負責整體策略、寫作把關和深入思考',color:'#f0956a',look:'cl',room:'Claude 辦公室',meet:true},
- {id:'cha',name:'小查',engine:'gemini',role:'研究員，負責查資料、市場與競品研究',color:'#ff9f6b',look:'r1',room:'研究室',meet:true},
- {id:'ma',name:'阿碼',engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10,role:'工程師，負責寫程式、做雛形和技術細節',color:'#ffd23f',look:'r2',room:'工程室',meet:false},
- {id:'jian',name:'小檢',engine:'gpt',role:'品管，負責審查成果、找出錯誤和風險',color:'#7be07b',look:'r3',room:'品管室',meet:false},
- {id:'xie',name:'阿寫',engine:'gpt',role:'文案，負責寫文章、簡報和對外說明',color:'#ff7bc4',look:'r4',room:'文案室',meet:false}];
-const DEF=()=>({projects:[{id:'p0',name:'日常事務',desc:'',created:Date.now()}],tasks:[],log:[],usage:{gpt:{in:0,out:0,cost:0,calls:0},gemini:{in:0,out:0,cost:0,calls:0},claude:{in:0,out:0,cost:0,calls:0},daily:{},staff:{}},memory:[],decisions:[],override:{},cur:'p0',mv:3,staff:DSTAFF(),
-settings:{models:{gpt:'gpt-4.1-mini',gemini:'gemini-3.5-flash-lite',claude:'claude-haiku-5-5'},coordModel:'claude-sonnet-5-5',price:{gpt:{in:0.4,out:1.6},gemini:{in:0.3,out:2.5},claude:{in:0.1,out:0.5},coord:{in:2,out:10}},roles:{},coordinator:'claude',approvePlan:false,budget:1,rounds:2,forceDemo:false}});
+ {id:'gpt',name:'GPT',engine:'gpt',role:'技術長，只負責提出技術方案、比較各種做法的取捨，不寫程式',color:'#35d0b0',look:'gpt',room:'技術長',meet:true},
+ {id:'gemini',name:'Gemini',engine:'gemini',role:'分析判斷長，負責分析資料、整理觀點和找出盲點',color:'#8aa3ff',look:'gemini',room:'分析判斷長',meet:true},
+ {id:'claude',name:'Claude',engine:'claude',role:'總策略長，負責整體策略、總管分工和整合結論',color:'#f0956a',look:'cl',room:'總策略長',meet:true},
+ {id:'cha',name:'查查',engine:'gemini',role:'研究員，只負責蒐集資料，例如搜尋、市場和競品資料',color:'#ff9f6b',look:'r1',room:'研究室',meet:true},
+ {id:'ma',name:'碼農',engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10,role:'工程師，負責照技術長的方案寫程式、做雛形',color:'#ffd23f',look:'r2',room:'工程室',meet:false},
+ {id:'jian',name:'檢驗',engine:'gpt',role:'品管，負責審查成果、找出錯誤和風險',color:'#7be07b',look:'r3',room:'品管室',meet:true},
+ {id:'xie',name:'文案創作',engine:'claude',role:'文案，負責寫文章、簡報和對外文字',color:'#ff7bc4',look:'r4',room:'文案室',meet:true}];
+/* roster v4: old default names and titles, used to move saved data to the new roster */
+const OLDNM={cha:'小查',ma:'阿碼',jian:'小檢',xie:'阿寫'};
+const OLDTT={gpt:'技術長',gemini:'研究長',claude:'策略長',cha:'研究員',ma:'工程師',jian:'品管',xie:'文案'};
+const DEF=()=>({projects:[{id:'p0',name:'日常事務',desc:'',created:Date.now()}],tasks:[],log:[],usage:{gpt:{in:0,out:0,cost:0,calls:0},gemini:{in:0,out:0,cost:0,calls:0},claude:{in:0,out:0,cost:0,calls:0},daily:{},staff:{}},memory:[],decisions:[],override:{},cur:'p0',mv:5,staff:DSTAFF(),
+settings:{models:{gpt:'gpt-4.1-mini',gemini:'gemini-3.5-flash-lite',claude:'claude-haiku-5-5'},coordModel:'claude-sonnet-5-5',price:{gpt:{in:0.4,out:1.6},gemini:{in:0.3,out:2.5},claude:{in:0.1,out:0.5},coord:{in:2,out:10}},roles:{},coordinator:'claude',approvePlan:false,budget:1,rounds:2,forceDemo:false,demoFail:{id:'',mode:'always'},homeOn:false,homeDemo:'ok',homeVia:{claude:'home',gpt:'home',gemini:'api'}}});
 let S,K={};
 function load(){
   try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){S=null}
@@ -324,7 +375,7 @@ function load(){
     const oldMv=+S.mv||0;
     for(const k in d)if(S[k]===undefined)S[k]=d[k];
     for(const k in d.settings)if(S.settings[k]===undefined)S.settings[k]=d.settings[k];
-    for(const k of ['models','price'])for(const a in d.settings[k])if(S.settings[k][a]===undefined)S.settings[k][a]=d.settings[k][a];
+    for(const k of ['models','price','homeVia'])for(const a in d.settings[k])if(S.settings[k][a]===undefined)S.settings[k][a]=d.settings[k][a];
     for(const a of PIDS)if(!S.usage[a])S.usage[a]=d.usage[a];
     if(!S.usage.daily)S.usage.daily={};if(!S.usage.staff)S.usage.staff={};
     if(!S.projects.length)S.projects=d.projects;
@@ -335,15 +386,17 @@ function load(){
     S.settings.roles={};
     if(oldMv<2){const st0=S.settings;if(st0.coordinator==='gemini')st0.coordinator='claude';if(st0.models.claude==='claude-opus-5-5')st0.models.claude='claude-haiku-5-5';const pc=st0.price.claude;if(+pc.in===4&&+pc.out===20)st0.price.claude={in:0.1,out:0.5};S.mv=2}
     if(oldMv<3){const ma=S.staff.find(x=>x.id==='ma'),ji=S.staff.find(x=>x.id==='jian');if(ma&&ma.engine==='gpt'&&!ma.model)Object.assign(ma,{engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10});if(ji&&ji.engine==='gemini'&&!ji.model)ji.engine='gpt';S.mv=3}
+    if(oldMv<4){const nd=DSTAFF();for(const n of nd){const x=S.staff.find(y=>y.id===n.id);if(!x)continue;if(OLDNM[n.id]&&x.name===OLDNM[n.id])x.name=n.name;const t0=String(x.role||'').split('，')[0].trim();if(!x.role||t0===OLDTT[n.id]||t0===n.role.split('，')[0])x.role=n.role;if(n.id==='xie'&&x.engine==='gpt'&&!x.model)x.engine='claude';if(n.id==='jian'&&x.engine==='gemini'&&!x.model)x.engine='gpt';x.meet=n.meet}S.mv=4}
+    if(oldMv<5){const OLDRM={gpt:'GPT 辦公室',gemini:'Gemini 辦公室',claude:'Claude 辦公室'};for(const n of DSTAFF()){const x=S.staff.find(y=>y.id===n.id);if(!x)continue;if(OLDRM[n.id]&&(!x.room||x.room===OLDRM[n.id]))x.room=n.room;if(n.id==='gemini'){const r0=String(x.role||'');if(!r0)x.role=n.role;else if(/^分析判斷(?!長)/.test(r0))x.role='分析判斷長'+r0.slice(4)}}S.mv=5}
     if(!S.staff.some(x=>x.id===S.settings.coordinator))S.settings.coordinator='claude';
   }
   try{K=JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){K={}}
 }
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function save(){const w=()=>localStorage.setItem(SKEY,JSON.stringify(S));try{w()}catch(e){let n=0;for(const t of S.tasks||[])if(attHas(t.att)&&!['queued','running','waiting'].includes(t.status)){attDrop(t.att);n++}try{w();if(n)setTimeout(()=>toast('瀏覽器空間快滿了，已清掉舊任務的附件內容'),0)}catch(e2){}}}
 function saveK(){try{localStorage.setItem(KKEY,JSON.stringify(K))}catch(e){}}
 load();
 const st=id=>S.staff.find(x=>x.id===id);
-const ag=id=>id==='boss'?{name:'董事長',color:'#ffb547'}:id==='sys'?{name:'系統',color:'#aaa6da'}:(st(id)||{name:id,color:'#aaa6da'});
+const ag=id=>id==='boss'?{name:'老闆',color:'#ffb547'}:id==='sys'?{name:'系統',color:'#aaa6da'}:(st(id)||{name:id,color:'#aaa6da'});
 const nm=id=>ag(id).name;
 const engOf=id=>{const e=(st(id)||{}).engine;return PROV[e]?e:'gpt'};
 const modelEng=m=>/^(models\/)?gemini/i.test(m)?'gemini':/^claude/i.test(m)?'claude':'gpt';
@@ -353,7 +406,50 @@ const staffPrice=sid=>{const s=st(sid),m=staffModel(sid);if(!m)return null;if((+
 const coordModelFor=sid=>{const m=String(S.settings.coordModel||'').trim();return m&&modelEng(m)===engOf(sid)?m:null};
 
 const HOSTED=(()=>{try{const framed=window.top!==window.self;const anc=location.ancestorOrigins?[...location.ancestorOrigins].join(' '):'';return !!window.claude||/claude|anthropic/i.test(location.hostname)||(framed&&/claude|anthropic/i.test(document.referrer+' '+anc))}catch(e){return true}})();
-const isDemo=p=>HOSTED||S.settings.forceDemo||!K[p];
+/* home computer relay: each AI can run on its CLI at home (Claude Code / Codex / Antigravity), with the API as the other side */
+const HCLI={claude:'Claude Code',gpt:'Codex',gemini:'Antigravity'},HACC={claude:'Claude Pro',gpt:'ChatGPT',gemini:'Google AI'};
+const HOME={url:'',skip:{},kind:{},why:{},said:{}};
+const homeCfg=()=>{const h=K.home||{};return{urls:[h.u1,h.u2].map(x=>String(x||'').trim().replace(/\/+$/,'')).filter(Boolean),pass:String(h.pass||'')}};
+const homeOn=()=>!!S.settings.homeOn&&!HOSTED;
+const homeReady=()=>{if(!homeOn())return false;const c=homeCfg();return !!(c.urls.length&&c.pass)};
+const homeVia=p=>{const v=(S.settings.homeVia||{})[p];return v==='off'||v==='api'||v==='home'?v:(p==='gemini'?'api':'home')};
+const viaOf=p=>homeOn()?homeVia(p):'off';
+const homeServes=p=>homeReady()&&homeVia(p)!=='off';
+const homeUse=p=>homeServes(p)&&!S.settings.forceDemo&&(homeVia(p)==='home'||!K[p]);
+const isDemo=p=>HOSTED||S.settings.forceDemo||(!K[p]&&!homeServes(p));
+const hostOf=u=>{try{return new URL(u).hostname.split('.')[0]}catch(e){return u}};
+function homeErr(kind,msg){const x=new Error(msg);x.home=kind;return x}
+async function tfetch(url,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,Object.assign({},opt,{signal:c.signal,cache:'no-store'}))}finally{clearTimeout(t)}}
+async function homeCall(p,system,user,model,json){
+  const c=homeCfg();if(!c.urls.length||!c.pass)throw homeErr('setup','還沒填家裡電腦的位址或通行碼');
+  if(Date.now()<(HOME.skip[p]||0))throw homeErr(HOME.kind[p],HOME.why[p]);
+  const order=HOME.url&&c.urls.includes(HOME.url)?[HOME.url].concat(c.urls.filter(x=>x!==HOME.url)):c.urls;
+  let last=null;const H={'x-relay-key':c.pass},cli=HCLI[p];
+  for(const u of order){const nmh=hostOf(u);
+    let h;try{h=await tfetch(u+'/health',{headers:H},6000)}catch(e){last=homeErr('down',`連不到家裡電腦（${nmh}）`);continue}
+    if(h.status===401||h.status===403){last=homeErr('pass',`家裡電腦（${nmh}）說通行碼不對`);continue}
+    if(h.status===429){last=homeErr('pass',`家裡電腦（${nmh}）因為通行碼錯太多次，暫停 5 分鐘`);continue}
+    if(!h.ok){last=homeErr('down',`家裡電腦（${nmh}）沒有正常回應（${h.status}）`);continue}
+    let hj=null;try{hj=await h.json()}catch(e){}
+    const has=hj&&hj.clis?!!hj.clis[p]:p==='claude';
+    if(!has){last=homeErr('nocli',hj&&hj.clis?`家裡電腦（${nmh}）沒有裝 ${cli}`:`家裡電腦（${nmh}）的中繼程式是舊版，還不能跑 ${PROV[p].name}，請換新版`);continue}
+    let r;try{r=await tfetch(u+'/run',{method:'POST',headers:Object.assign({'content-type':'application/json'},H),body:JSON.stringify({provider:p,system,user,model,json:!!json})},370000)}
+    catch(e){last=homeErr('down',e&&e.name==='AbortError'?`家裡電腦（${nmh}）超過 6 分鐘沒回答`:`和家裡電腦（${nmh}）的連線中斷了`);break}
+    let j=null;try{j=await r.json()}catch(e){}
+    if(r.ok&&j&&j.text){HOME.url=u;HOME.skip[p]=0;return{text:String(j.text),tin:+j.tin||est(system+user),tout:+j.tout||est(j.text),model:String(j.model||model||''),host:nmh}}
+    const m=String(j&&j.message||'').slice(0,100);
+    if(j&&j.error==='blocked'){last=homeErr('pass',`家裡電腦（${nmh}）因為通行碼錯太多次，暫停 5 分鐘`);continue}
+    if(j&&j.error==='nocli'){last=homeErr('nocli',`家裡電腦（${nmh}）沒有裝 ${cli}`);continue}
+    if(r.status===429||(j&&j.error==='limit')){last=homeErr('limit',`家裡電腦的 ${HACC[p]} 額度用完了`+(m?`（${m}）`:''));break}
+    if(j&&j.error==='login'){last=homeErr('login',`家裡電腦（${nmh}）的 ${cli} 還沒登入`);continue}
+    if(r.status===401||r.status===403){last=homeErr('pass',`家裡電腦（${nmh}）說通行碼不對`);continue}
+    if(r.status===503&&j&&j.error==='busy'){last=homeErr('busy',`家裡電腦（${nmh}）正在忙`);continue}
+    last=homeErr('cli',`家裡電腦（${nmh}）的 ${cli} 出錯了`+(m?`：${m}`:`（${r.status}）`));break}
+  const wait={down:120000,limit:900000,login:300000,pass:300000,nocli:600000}[last.home];
+  if(wait){const all=last.home==='down'||last.home==='pass';for(const q of all?PIDS:[p]){HOME.skip[q]=Date.now()+wait;HOME.kind[q]=last.home;HOME.why[q]=last.message+`（${Math.round(wait/60000)} 分鐘內先不用家裡電腦）`}}
+  throw last;
+}
+function homeNotice(sid,p,msg,task){const k=p+':'+msg.slice(0,40),now=Date.now();if(now-(HOME.said[k]||0)<60000)return;HOME.said[k]=now;log(sid,'換路線',msg,task&&task.id);toast(msg)}
 
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
@@ -366,29 +462,53 @@ const todayCost=()=>daySum(S.usage.daily[dayKey()]);
 
 /* ---------- decisions ---------- */
 const waiters={};
-function ask(type,text,task){const d={id:uid(),type,text,taskId:task.id,status:'open',at:Date.now()};S.decisions.unshift(d);if(S.decisions.length>200)S.decisions.length=200;task.status='waiting';save();log('boss','待裁示',text,task.id);renderAll();toast('有一件事等你在「董事長決策」裡拍板');return new Promise(r=>waiters[d.id]=r).then(ok=>{task.status='running';save();renderAll();return ok})}
+function ask(type,text,task){const d={id:uid(),type,text,taskId:task.id,status:'open',at:Date.now()};S.decisions.unshift(d);if(S.decisions.length>200)S.decisions.length=200;task.status='waiting';save();log('boss','待裁示',text,task.id);renderAll();toast('有一件事等你在「老闆決策」裡拍板');return new Promise(r=>waiters[d.id]=r).then(ok=>{task.status='running';save();renderAll();return ok})}
 function decide(id,ok){const d=S.decisions.find(x=>x.id===id);if(!d||d.status!=='open')return;d.status=ok?'ok':'no';d.doneAt=Date.now();save();log('boss',ok?'核准':'否決',d.text,d.taskId);const w=waiters[id];delete waiters[id];renderAll();if(w)w(ok)}
-async function gate(task){const b=+S.settings.budget||0;if(b>0&&todayCost()>=b&&!S.override[dayKey()]){const ok=await ask('budget',`今天的 API 費用已到上限 ${usd(b)}，要讓「${task.title}」繼續用 API 嗎？核准後今天就不再問。`,task);if(!ok)throw new Error('董事長否決：今天的預算已用完');S.override[dayKey()]=true;save()}}
+async function gate(task){const b=+S.settings.budget||0;if(b>0&&todayCost()>=b&&!S.override[dayKey()]){const ok=await ask('budget',`今天的 API 費用已到上限 ${usd(b)}，要讓「${task.title}」繼續用 API 嗎？核准後今天就不再問。`,task);if(!ok){const x=new Error('老闆否決：今天的預算已用完');x.fatal=true;throw x}S.override[dayKey()]=true;save()}}
 
 /* ---------- models ---------- */
-function demo(sid,kind,task){
+function demoTable(task){const a=task&&task.att;const h=(a&&a.head||[]).slice(0,6).map(x=>String(x).replace(/\|/g,'／').replace(/\n/g,' ')||'欄位');if(!h.length)return '';const ln=r=>'| '+r.join(' | ')+' |';return `\n\n我看過你附的「${a.name}」了，照它的欄位做了一份相似的表（示範內容）：\n\n${ln(h)}\n${ln(h.map(()=>'---'))}\n${ln(h.map((x,i)=>i?'範例':'第 1 筆'))}\n${ln(h.map((x,i)=>i?'範例':'第 2 筆'))}`}
+function demo(sid,kind,task,user){const x=demo0(sid,kind,task);if(kind==='plan')return x;const m=String(user||'').match(/【附件：(「[^」]*」[^】]*)】/);const full=kind==='summary'||(m&&/全文$/.test(m[1]));return x+(m?`\n\n（示範）我拿到的附件：${m[1]}`:'')+(full&&(kind==='work'||kind==='summary')?demoTable(task):'')}
+function demoParts(task){const a=task&&task.att;if(!attHas(a)||!a.segs)return[null,null];if(a.kind==='doc'){const L=a.segs.map(s=>s.n);if(L.length<2)return[{from:L[0],to:L[0]},null];const h=L[Math.ceil(L.length/2)-1];return[{from:L[0],to:h},{from:h+1,to:L[L.length-1]}]}const s=a.segs.find(x=>!x.skip&&x.lines.length);if(!s)return[null,null];const n=s.lines.length,h=Math.ceil(n/2);return[{sheet:s.name,from:1,to:h},n>1?{sheet:s.name,from:h+1,to:n}:null]}
+function demo0(sid,kind,task){
   const n=nm(sid),t=task?task.title:'',s=st(sid);
-  if(kind==='plan'){const o=S.staff.filter(x=>x.id!==sid);const a=(st('cha')||o[0]).id,b=(st('ma')||o[1]||o[0]).id;return JSON.stringify({plan:'先研究再動手，最後整合給董事長。',steps:[{agent:a,title:'蒐集背景與重點',instruction:`整理「${t}」需要知道的背景、選項和風險。`},{agent:b,title:'做出可執行方案',instruction:'根據研究結果，寫出具體步驟或第一版成果。'}]})}
+  if(kind==='plan'){const o=S.staff.filter(x=>x.id!==sid);const a=(st('cha')||o[0]).id,b=(st('ma')||o[1]||o[0]).id;const [p1,p2]=demoParts(task);const s1={agent:a,title:'蒐集背景與重點',instruction:`整理「${t}」需要知道的背景、選項和風險。`},s2={agent:b,title:'做出可執行方案',instruction:'根據研究結果，寫出具體步驟或第一版成果。'};if(p1)s1.part=p1;if(p2)s2.part=p2;const j={plan:'先研究再動手，最後整合給老闆。',steps:[s1,s2]};if(attHas(task&&task.att))j.brief='（示範摘要）附件是老闆要的參考資料，重點在前半段的背景和後半段的數字。';return JSON.stringify(j)}
   if(kind==='speak')return `（示範發言）我是${s?s.role.split('，')[0]:''} ${n}。關於「${t}」，我覺得先把目標講清楚，再挑一個最小的版本試做。`;
   if(kind==='review')return '（示範審查）我看過同事的成果了。\n優點：結構清楚，步驟可以照著做。\n問題：缺少時程和負責人。\n建議：每一步加上預計完成時間。\n結論：需修改';
-  if(kind==='summary')return '（示範結論）\n結論：先做最小可行版本，一週後檢查。\n重點：\n1. 研究員整理參考資料\n2. 工程師做出第一版\n3. 董事長確認方向';
+  if(kind==='summary')return '（示範結論）\n結論：先做最小可行版本，一週後檢查。\n重點：\n1. 研究員整理參考資料\n2. 工程師做出第一版\n3. 老闆確認方向';
   return `（示範回覆，${PROV[engOf(sid)].name} 還沒接上金鑰）\n我是 ${n}，收到任務「${t}」。\n\n1. 先釐清目標和成功的樣子\n2. 列出兩三個可行做法，比較成本\n3. 挑一個先試做，約好檢查點\n\n到「設定」填入金鑰後，我就會用真正的 ${PROV[engOf(sid)].name} 回答你。`;
 }
+const RETRY=[2000,5000,10000],RETRY_DEMO=[600,1000,1500];
+const TRANSIENT=[429,500,502,503,504,529];
+const CO={gpt:'OpenAI',gemini:'Google',claude:'Anthropic'};
+async function retrying(fn,onRetry,delays){
+  for(let i=0;;i++){
+    try{return await fn()}
+    catch(e){
+      if(!e.transient||i>=delays.length){e.tries=i;if(i)e.message+=`（已自動重試 ${i} 次仍失敗）`;throw e}
+      const w=Math.max(delays[i],Math.min(30000,e.wait||0));
+      if(onRetry)try{onRetry(i+1,delays.length,w,e)}catch(x){}
+      await sleep(w);
+    }
+  }
+}
+function errWhy(e,p){const c=CO[p]||'',st0=e&&e.status;const n=e&&e.tries?`，重試 ${e.tries} 次仍失敗`:'';
+  if(st0===503||st0===529)return `${c} 伺服器忙碌${n}`;
+  if(st0===429)return `${c} 用量額度不足或呼叫太頻繁${n}`;
+  if(st0===500||st0===502||st0===504)return `${c} 伺服器出錯（${st0}）${n}`;
+  if(e&&e.net)return `連不上 ${c}${n}`;
+  return String(e&&e.message||'未知錯誤').slice(0,160)}
 const claudeH=()=>({'x-api-key':K.claude,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'});
-async function rawCall(p,system,user,json,model){
+function rawCall(p,system,user,json,model,onRetry){return retrying(()=>rawOnce(p,system,user,json,model),onRetry,RETRY)}
+async function rawOnce(p,system,user,json,model){
   const m=String(model||S.settings.models[p]||'').trim();let r,j=null;
   try{
     if(p==='gpt')r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+K.gpt},body:JSON.stringify(Object.assign({model:m,messages:[{role:'system',content:system},{role:'user',content:user}]},json?{response_format:{type:'json_object'}}:{}))});
     else if(p==='claude'){const fb=/^claude-(fable-5-[12]|opus-5(-5)?|sonnet-5-5)$/.test(m);r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign({'content-type':'application/json'},claudeH(),fb?{'anthropic-beta':'server-side-fallback-2026-07-01'}:{}),body:JSON.stringify(Object.assign({model:m,max_tokens:16000,system,messages:[{role:'user',content:user}]},fb?{fallbacks:'default'}:{}))})}
     else r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.replace(/^models\//,''))}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.gemini},body:JSON.stringify(Object.assign({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]},json?{generationConfig:{responseMimeType:'application/json'}}:{}))});
-  }catch(e){throw new Error(`連不到 ${PROV[p].name} 的 API。如果你是在 claude.ai 裡開這個頁面，外部連線會被擋住，請改用檔案版開啟；不然請檢查網路。`)}
+  }catch(e){const x=new Error(`連不到 ${PROV[p].name} 的 API。如果你是在 claude.ai 裡開這個頁面，外部連線會被擋住，請改用檔案版開啟；不然請檢查網路。`);x.net=true;x.transient=true;throw x}
   try{j=await r.json()}catch(e){}
-  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';throw new Error(`${PROV[p].name} 回傳錯誤（${r.status}）：${msg}`+(r.status===404?'。請到「設定」按「載入可用模型」換一個模型。':''))}
+  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 回傳錯誤（${r.status}）：${msg}`+(r.status===404?'。請到「設定」按「載入可用模型」換一個模型。':''));x.status=r.status;x.transient=TRANSIENT.includes(r.status);const ra=+(r.headers&&r.headers.get&&r.headers.get('retry-after'));if(ra>0)x.wait=ra*1000;throw x}
   let text,tin,tout;
   if(p==='gpt'){text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';const u=j.usage||{};tin=u.prompt_tokens||est(system+user);tout=u.completion_tokens||est(text)}
   else if(p==='claude'){text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text||'').join('');if(!text&&j.stop_reason==='refusal')throw new Error('Claude 婉拒了這個請求，可以換個說法再試');const u=j.usage||{};tin=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0)||est(system+user);tout=u.output_tokens||est(text)}
@@ -397,18 +517,57 @@ async function rawCall(p,system,user,json,model){
   return{text,tin,tout,model:m};
 }
 async function callModel(sid,system,user,kind,task,coord){
-  await gate(task);
   const cm=coord?coordModelFor(sid):null,sm=cm?null:staffModel(sid);
-  if(isDemo(engOf(sid))){await sleep(reduce?300:900+Math.random()*1400);const text=demo(sid,kind,task);const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true}}
-  const r=await rawCall(engOf(sid),system,user,kind==='plan',cm||sm);
-  return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,cm?S.settings.price.coord:sm?staffPrice(sid):null),demo:false});
+  const p=engOf(sid),demoM=!!S.settings.forceDemo,nmP=PROV[p].name;
+  const onRetry=(n,max,w,e)=>{const why=e.status?`${e.status} ${e.status===503||e.status===529?'伺服器忙碌':'錯誤'}`:'連線失敗';if(A[sid])setA(sid,A[sid].state,`重試中（第 ${n}/${max} 次）`);log(sid,'重試',`${nmP} ${why}，${Math.round(w/1000)||1} 秒後自動重試（第 ${n}/${max} 次）`,task&&task.id)};
+  /* API side: demo (with the demo failure switch) or the real API with retries */
+  const viaApi=async()=>{
+    await gate(task);
+    if(isDemo(p)||demoM){
+      const df=S.settings.demoFail||{};let n=0;
+      return retrying(async()=>{n++;await sleep(reduce?300:900+Math.random()*1400);
+        if(df.id===sid&&(df.mode==='always'||n===1)){const x=new Error(`${nmP} 回傳錯誤（503）：（示範模擬）模型目前太忙，請稍後再試`);x.status=503;x.transient=true;throw x}
+        const text=demo(sid,kind,task,user);const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true}},onRetry,RETRY_DEMO);
+    }
+    const r=await rawCall(p,system,user,kind==='plan',cm||sm,onRetry);
+    return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,cm?S.settings.price.coord:sm?staffPrice(sid):null),demo:false});
+  };
+  const via=viaOf(p);
+  if(via==='off'||(!demoM&&!homeReady()))return viaApi();
+  /* home side */
+  const viaHome=async()=>{
+    if(A[sid])setA(sid,A[sid].state,'請家裡電腦回答…');
+    if(demoM){const md=S.settings.homeDemo||'ok';await sleep(reduce?200:700+Math.random()*900);
+      if(md==='ok'){const text=demo(sid,kind,task,user);const tin=est(system+user),tout=est(text);return{text,tin,tout,cost:addUsage(sid,tin,tout,true),demo:true,model:`（示範）家裡電腦 ${HCLI[p]}`}}
+      throw homeErr(md,md==='limit'?`（示範模擬）家裡電腦的 ${HACC[p]} 額度用完了`:'（示範模擬）連不到家裡電腦')}
+    if(!homeReady())throw homeErr('setup','家裡電腦的位址或通行碼還沒填');
+    const r=await homeCall(p,system,user,cm||sm||S.settings.models[p],kind==='plan');
+    return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,true),demo:false});
+  };
+  const hasApi=!!K[p]||demoM;
+  const sides=via==='home'?['home','api']:['api','home'];
+  const label={home:'家裡電腦',api:`${nmP} API`};
+  let first=null;
+  for(const side of sides){
+    if(side==='api'&&!hasApi){const e=new Error(`還沒填 ${nmP} API 金鑰`);e.nokey=true;if(!first){first=e;continue}throw new Error(`${first.message}，也沒有 ${nmP} API 金鑰可以改用。請檢查家裡電腦，或到「設定」填 ${nmP} 金鑰`)}
+    try{const r=await(side==='home'?viaHome():viaApi());r.route=side;if(first&&!first.nokey)r.fbWhy=first.message;return r}
+    catch(e){
+      if(e&&e.fatal)throw e;
+      const why=side==='api'?errWhy(e,p):e.message;
+      if(!first){first=Object.assign(new Error(why),{nokey:false,home:e.home});
+        if(side==='api'&&!homeServes(p)&&!demoM)throw e;
+        if(!(sides[1]==='api'&&!hasApi))homeNotice(sid,p,`${nmP}：${why}，這次改用 ${label[sides[1]]}`,task);continue}
+      const x=new Error(`${first.message}；改用${label[side]}也不行：${why}`);x.home=e.home;throw x;
+    }
+  }
 }
 function sys(sid,t){
   const s=st(sid),p=S.projects.find(x=>x.id===t.projectId);
   const mem=S.memory.filter(m=>m.on).slice(0,30).map(m=>'- '+m.text).join('\n');
   const mates=S.staff.filter(x=>x.id!==sid).map(x=>`${x.name}（${x.role.split('，')[0]}）`).join('、');
-  return [`你是「${s.name}」，在一間 AI 公司裡擔任${s.role}。公司的董事長是你的老闆，你直接為董事長工作；你的同事有：${mates}。`,
+  return [`你是「${s.name}」，在一間 AI 公司裡擔任${s.role}。公司的老闆是你的上司，你直接為老闆工作；你的同事有：${mates}。請守住自己的職責，超出職責的部分簡短說明該交給哪位同事。`,
   '請一律用繁體中文回答，具體、可執行，不講空話。',
+  '需要列出表格資料時，請用 Markdown 表格（| 欄位 | 欄位 |，第一列放欄位名稱）輸出，老闆可以一鍵下載成 Excel。',
   p?`目前專案：${p.name}${p.desc?'。專案說明：'+p.desc:''}`:'',
   mem?'公司記憶（之前確認過的事實和決定）：\n'+mem:'',
   '如果有值得公司長期記住的事實或決定，請在最後另起一行，以「【記憶】」開頭寫下，最多兩條；沒有就不要寫。'].filter(Boolean).join('\n');
@@ -459,11 +618,13 @@ function staffRoom(c,s,t){
 }
 function bossRoom(c,t){floor(c,40,34,'#7a5a22','#84632a');walls(c,40,34,'#553f16');win(c,2,1);win(c,11,1);R(c,26,1,12,5,'#ffd23f');R(c,27,2,10,3,'#c99a10');
   R(c,30,22,8,7,'#8c2433');R(c,30,22,8,2,'#b33444');spr(c,'boss',12,11+(reduce?0:(t/900|0)%2));
-  for(const s of S.staff)if(A[s.id]&&A[s.id].loc==='boss'){spr(c,s.look,1,15);bubble(c,1,15,t,A[s.id].state)}
+  for(const s of S.staff)if(A[s.id]&&A[s.id].loc==='boss'){spr(c,s.look,1,13);bubble(c,1,13,t,A[s.id].state)}
   R(c,6,24,22,5,'#6b3e1c');R(c,6,24,22,1,'#ffffff40');R(c,15,22,3,2,'#ffd23f')}
+function meetSeats(w){const at=S.staff.filter(s=>A[s.id]&&A[s.id].loc==='meet');const tw=Math.min(w-14,Math.max(30,at.length*14));const tx=(w-tw)/2;
+  return{tw,tx,seats:at.map((s,i)=>({s,x:at.length===1?w/2-5:tx+4+i*((tw-10)/Math.max(1,at.length-1||1))}))}}
 function meetRoom(c,w,t){floor(c,w,34,'#5a2e3e','#633446');walls(c,w,34,'#3e1f2b');plant(c,2,26);plant(c,w-7,26);
-  const at=S.staff.filter(s=>A[s.id]&&A[s.id].loc==='meet');const tw=Math.min(w-14,Math.max(30,at.length*14));const tx=(w-tw)/2;
-  at.forEach((s,i)=>{const x=tx+4+i*((tw-10)/Math.max(1,at.length-1||1));const x2=at.length===1?w/2-5:x;spr(c,s.look,x2,12);bubble(c,x2,12,t,A[s.id].state)});
+  const {tw,tx,seats}=meetSeats(w);
+  seats.forEach(({s,x})=>{spr(c,s.look,x,12);bubble(c,x,12,t,A[s.id].state)});
   for(let i=0;i<3;i++){R(c,tx+6+i*(tw-16)/2,29,4,3,'#4a3a7a')}
   R(c,tx,24,tw,5,'#7a4a24');R(c,tx,24,tw,1,'#9a6334')}
 function fnRoom(c,id,t){
@@ -479,14 +640,14 @@ function fnRoom(c,id,t){
 }
 /* rooms */
 const ROOMS=[
- {k:'s',id:'gpt'},{k:'s',id:'gemini'},{k:'s',id:'claude'},{k:'boss',name:'董事長室',go:'decide'},
+ {k:'s',id:'gpt'},{k:'s',id:'gemini'},{k:'s',id:'claude'},{k:'boss',name:'老闆',go:'decide'},
  {k:'meet',name:'會議室',w2:true},{k:'s',id:'cha'},{k:'s',id:'ma'},
  {k:'s',id:'jian'},{k:'s',id:'xie'},{k:'f',id:'tasks',name:'任務室',go:'tasks'},{k:'f',id:'memory',name:'記憶庫',go:'memory'},
  {k:'f',id:'server',name:'伺服器室',go:'settings',anchor:'keys'},{k:'f',id:'usage',name:'財務室',go:'usage'},{k:'f',id:'projects',name:'專案室',go:'projects'},{k:'f',id:'staff',name:'人事室',go:'settings',anchor:'staffEdit'}];
 const cvs=[];
 function buildHQ(){
-  const hq=$('#hq');hq.innerHTML=ROOMS.map((r,i)=>`<button class="room ${r.w2?'w2':''}" data-act="room" data-id="${i}" aria-label="${esc(roomName(r))}"><canvas width="${r.w2?84:40}" height="34"></canvas>${r.k==='meet'?'<span class="wb"></span>':''}<span class="rn"></span><span class="rs"></span></button>`).join('');
-  cvs.length=0;hq.querySelectorAll('.room').forEach((b,i)=>cvs.push({b,c:b.querySelector('canvas').getContext('2d'),r:ROOMS[i],rn:b.querySelector('.rn'),rs:b.querySelector('.rs'),wb:b.querySelector('.wb')}));
+  const hq=$('#hq');hq.innerHTML=ROOMS.map((r,i)=>`<button class="room ${r.w2?'w2':''}" data-act="room" data-id="${i}" aria-label="${esc(roomName(r))}"><canvas width="${r.w2?84:40}" height="34"></canvas><span class="tags" aria-hidden="true"></span>${r.k==='meet'?'<span class="wb"></span>':''}<span class="rn"></span><span class="rs"></span></button>`).join('');
+  cvs.length=0;hq.querySelectorAll('.room').forEach((b,i)=>cvs.push({b,c:b.querySelector('canvas').getContext('2d'),r:ROOMS[i],rn:b.querySelector('.rn'),rs:b.querySelector('.rs'),wb:b.querySelector('.wb'),tg:b.querySelector('.tags'),tk:''}));
   labelHQ();
 }
 function roomName(r){if(r.k==='s'){const s=st(r.id);return s?s.room:''}return r.name}
@@ -499,7 +660,7 @@ function labelHQ(){
       if(g.loc==='meet'){tag='開會中';cls='meeting'}else if(g.loc==='boss'){tag='報告中';cls='meeting'}
       else if(g.state==='idle'){tag=isDemo(s.engine)?'示範':'已連線';cls=isDemo(s.engine)?'':'on'}
       else{tag=STN[g.state];cls=g.state}}
-    else if(r.k==='boss'){tag=open?`${open} 件待決`:'董事長';cls=open?'alert':''}
+    else if(r.k==='boss'){tag=open?`${open} 件待決`:'老闆';cls=open?'alert':''}
     else if(r.k==='meet'){const n=S.staff.filter(s=>A[s.id].loc==='meet').length;tag=n?`${n} 人`:'空';cls=n?'meeting':'';v.wb.textContent=n&&run?'會議中：'+run.title:'目前沒有會議'}
     else if(r.id==='tasks'){tag=active?`${active} 件進行`:`${S.tasks.length} 件`;cls=active?'working':''}
     else if(r.id==='memory'){tag=`${S.memory.filter(m=>m.on).length} 條`}
@@ -510,16 +671,40 @@ function labelHQ(){
     else if(r.id==='staff'){tag=`${S.staff.length} 人`}
     v.rn.textContent=name;v.rs.textContent=tag;v.rs.className='rs '+cls;v.b.setAttribute('aria-label',name+'，'+tag)}
 }
+/* name tags: each staff member's name sits just under their face and moves with them between rooms */
+function tagSpots(r){const o=[];
+  if(r.k==='s'){const s=st(r.id);if(s&&A[s.id]&&A[s.id].loc==='own')o.push({s,cx:20,y:19,head:11})}
+  else if(r.k==='boss'){for(const s of S.staff)if(A[s.id]&&A[s.id].loc==='boss')o.push({s,cx:6,y:21,head:13})}
+  else if(r.k==='meet'){for(const p of meetSeats(84).seats)o.push({s:p.s,cx:p.x+5,y:20,head:12})}
+  return o}
+function layTags(v){
+  const b=v.b,bw=b.clientWidth,bh=b.clientHeight,spots=tagSpots(v.r);
+  const key=bw+'x'+bh+'|'+spots.map(p=>[p.s.id,p.s.name,p.s.color,Math.round(p.cx*10)].join(':')).join(',')+'|'+v.rn.textContent+'|'+v.rs.textContent+'|'+(v.wb?v.wb.textContent:'');
+  if(key===v.tk)return;v.tk=key;v.tg.textContent='';
+  if(!spots.length||!bw)return;
+  const sx=bw/(v.r.w2?84:40),sy=bh/34;
+  const els=spots.map(p=>{const e=document.createElement('span');e.className='tag';e.textContent=p.s.name;e.style.setProperty('--c',p.s.color);v.tg.appendChild(e);return e});
+  const keep=[v.rn,v.rs,v.wb].filter(e=>e&&e.offsetWidth).map(e=>({l:e.offsetLeft,t:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight}));
+  const placed=[],ov=(a,q)=>Math.max(0,Math.min(a.r,q.r)-Math.max(a.l,q.l))*Math.max(0,Math.min(a.b,q.b)-Math.max(a.t,q.t));
+  spots.map((p,i)=>({p,e:els[i]})).sort((x,y)=>x.p.cx-y.p.cx).forEach(({p,e})=>{
+    const w=e.offsetWidth,h=e.offsetHeight,l=Math.max(2,Math.min(bw-2-w,p.cx*sx-w/2)),y0=p.y*sy;
+    let best=null;
+    for(const t0 of [y0,y0+h+1,p.head*sy-h-1]){const t=Math.max(0,Math.min(bh-h-1,t0)),rc={l,t,r:l+w,b:t+h};
+      const hit=placed.reduce((s,q)=>s+ov(rc,q)*4,0)+keep.reduce((s,q)=>s+ov(rc,q),0);
+      if(!best||hit<best.hit)best={rc,hit};if(!hit)break}
+    e.style.left=Math.round(best.rc.l)+'px';e.style.top=Math.round(best.rc.t)+'px';placed.push(best.rc)});
+}
 let lastDraw=0;
 function tick(t){
   if(t-lastDraw>110){lastDraw=t;
     for(const v of cvs){const c=v.c,r=v.r;c.clearRect(0,0,c.canvas.width,c.canvas.height);
-      if(r.k==='s')staffRoom(c,st(r.id),t);else if(r.k==='boss')bossRoom(c,t);else if(r.k==='meet')meetRoom(c,84,t);else fnRoom(c,r.id,t)}}
+      if(r.k==='s')staffRoom(c,st(r.id),t);else if(r.k==='boss')bossRoom(c,t);else if(r.k==='meet')meetRoom(c,84,t);else fnRoom(c,r.id,t);
+      if(r.k!=='f')layTags(v)}}
   requestAnimationFrame(tick)}
 
 /* ---------- task engine ---------- */
 let openId=null;
-function addStep(t,a,kind,text,r){t.steps.push({a,kind,text,at:Date.now(),tin:r?r.tin:0,tout:r?r.tout:0,cost:r?r.cost:0,demo:!!(r&&r.demo),model:r&&r.model||''});t.updated=Date.now();save();if(openId===t.id)renderModal()}
+function addStep(t,a,kind,text,r){t.steps.push({a,kind,text,at:Date.now(),tin:r?r.tin:0,tout:r?r.tout:0,cost:r?r.cost:0,demo:!!(r&&r.demo),model:r&&r.model||'',route:r&&r.route||'',why:r&&r.fbWhy||'',prov:engOf(a)});t.updated=Date.now();save();if(openId===t.id)renderModal()}
 async function work(a,t,kind,user,loc,label){
   if(!st(a))throw new Error('找不到這位員工');
   await go(a,loc);
@@ -530,16 +715,27 @@ async function work(a,t,kind,user,loc,label){
   if(kind!=='plan'){harvest(r.text,a,t);log(a,KIND[kind]+'完成',r.text.replace(/\s+/g,' ').slice(0,140),t.id)}
   setA(a,'done',label);return r;
 }
+function absent(a,t,e,where){
+  if(e&&e.fatal)throw e;
+  const why=errWhy(e,engOf(a)),msg=`${nm(a)} 缺席：${why}`;
+  (t.absent||(t.absent=[])).push({a,why,where:where||''});
+  addStep(t,a,'absent',msg+(where?`（${where}）`:''));log(a,'缺席',msg,t.id);
+  if(A[a])setA(a,'error','缺席');return msg;
+}
+const absNote=t=>!(t.absent&&t.absent.length)?'':t.mode==='meeting'?`⚠ 這次少了 ${[...new Set(t.absent.map(x=>nm(x.a)))].join('、')} 的意見（缺席），以下結論沒有包含他們的看法。\n\n`:`⚠ 這次有 ${t.absent.length} 步沒完成：${t.absent.map(x=>`${nm(x.a)} 負責的「${x.where}」`).join('、')}（缺席），以下報告缺少這些部分。\n\n`;
+async function wrapUp(c,f){try{return await f()}catch(e){if(!e.fatal)e.message=`總管 ${nm(c)} 沒辦法做結論：`+e.message;throw e}}
+function markNote(t,r){const n=absNote(t);if(!n)return r.text;const s=t.steps[t.steps.length-1];if(s&&s.text===r.text){s.text=n+r.text;save();if(openId===t.id)renderModal()}return n+r.text}
 function staffList(){return S.staff.map(s=>`${s.id}（${s.name}，${s.role}）`).join('、')}
 function matchStaff(v,fb){v=String(v||'').trim();const s=S.staff.find(x=>x.id===v)||S.staff.find(x=>x.name===v)||S.staff.find(x=>v&&(v.includes(x.name)||v.toLowerCase().includes(x.id)));return s?s.id:fb}
 function parsePlan(txt,c,t){
-  try{const m=String(txt).match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);const steps=(j.steps||[]).filter(s=>s&&s.title).slice(0,4).map(s=>({agent:matchStaff(s.agent,c),title:String(s.title).slice(0,60),instruction:String(s.instruction||s.title).slice(0,800)}));if(steps.length)return{plan:String(j.plan||'依序完成子任務').slice(0,200),steps}}catch(e){}
+  try{const m=String(txt).match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);const steps=(j.steps||[]).filter(s=>s&&s.title).slice(0,4).map(s=>{const x={agent:matchStaff(s.agent,c),title:String(s.title).slice(0,60),instruction:String(s.instruction||s.title).slice(0,800)};const p=normPart(s.part);if(p)x.part=p;return x});if(steps.length){const r={plan:String(j.plan||'依序完成子任務').slice(0,200),steps};if(j.brief)r.brief=String(j.brief).slice(0,600);return r}}catch(e){}
   return{plan:'總管沒有給出看得懂的計畫，改由總管自己處理。',steps:[{agent:c,title:t.title,instruction:t.prompt}]};
 }
+const stepLine=(t,x,i)=>`${i+1}. ${nm(x.agent)}：${x.title}${x.part?`（看附件${partLabel(t.att,x.part)}）`:''}`;
 function reviewerFor(a){if(st('jian')&&a!=='jian')return 'jian';const e=engOf(a);const o=['claude','gemini','gpt'].find(x=>x!==a&&st(x)&&engOf(x)!==e);return o||(a==='gpt'?'gemini':'gpt')}
 async function direct(a,t){
-  const r=await work(a,t,'work',`董事長交辦的任務：\n${t.prompt}`,'own',t.title);t.result=r.text;
-  if(t.review){const o=reviewerFor(a);const rv=await work(o,t,'review',`董事長的任務：\n${t.prompt}\n\n${nm(a)} 的成果：\n${cut(r.text)}\n\n請審查這份成果：指出優點、問題和具體修改建議，最後一行寫「結論：通過」或「結論：需修改」。`,'own','審查：'+t.title);t.result=r.text+`\n\n——— ${nm(o)} 的審查 ———\n`+rv.text}
+  const r=await work(a,t,'work',`老闆交辦的任務：\n${t.prompt}${attFor(t)}`,'own',t.title);t.result=r.text;
+  if(t.review){const o=reviewerFor(a);const rv=await work(o,t,'review',`老闆的任務：\n${t.prompt}${attFor(t,true)}\n\n${nm(a)} 的成果：\n${cut(r.text)}\n\n請審查這份成果：指出優點、問題和具體修改建議，最後一行寫「結論：通過」或「結論：需修改」。`,'own','審查：'+t.title);t.result=r.text+`\n\n——— ${nm(o)} 的審查 ———\n`+rv.text}
 }
 const RUN={
   one:t=>direct(t.assignee,t),
@@ -547,36 +743,47 @@ const RUN={
   gemini:t=>direct('gemini',t),
   async auto(t){
     const c=S.settings.coordinator;
-    const pr=await work(c,t,'plan',`董事長的任務：\n${t.prompt}\n\n請你擔任總管，把這個任務拆成 2 到 4 個子任務，分給最適合的員工，照執行順序排好。員工代號與職位：${staffList()}。只輸出 JSON，不要其他文字，格式：{"plan":"一句話說明做法","steps":[{"agent":"員工代號","title":"子任務名稱","instruction":"具體要做什麼"}]}`,'meet','規劃：'+t.title);
+    const hasA=attHas(t.att),doc=hasA&&t.att.kind==='doc';
+    const aGuide=hasA?`\n\n附件只有你看得到全文，員工看不到。${attOutline(t.att)}每個步驟如果需要看附件，請加上 "part" 指定只交給這位員工的範圍：${doc?`{"from":從第幾${t.att.unit},"to":到第幾${t.att.unit}}`:'{"sheet":"工作表名稱","from":起始列,"to":結束列}（列數從標題下面第一列算起）'}，範圍越小越省費用；不需要看附件的步驟就不要加 part，那位員工只會看到簡短預覽。另外請在 "brief" 用 200 字以內寫下附件的重點，給所有員工參考。`:'';
+    const pr=await work(c,t,'plan',`老闆的任務：\n${t.prompt}${attFor(t)}\n\n請你擔任總管，把這個任務拆成 2 到 4 個子任務，分給最適合的員工，照執行順序排好。員工代號與職位：${staffList()}。請照職位分工：蒐集資料給研究員、分析和找盲點給分析判斷長、技術方案和取捨給技術長、寫程式給工程師、文章和對外文字給文案、檢查成果給品管，總策略長負責策略。${aGuide}只輸出 JSON，不要其他文字，格式：{"plan":"一句話說明做法",${hasA?'"brief":"附件重點",':''}"steps":[{"agent":"員工代號","title":"子任務名稱","instruction":"具體要做什麼"${hasA?`,"part":${doc?'{"from":1,"to":3}':'{"sheet":"工作表名稱","from":1,"to":50}'}`:''}}]}`,'meet','規劃：'+t.title);
     await go(c,'own');
     const plan=parsePlan(pr.text,c,t);t.plan=plan;save();
-    log(c,'分派計畫',plan.plan+'｜'+plan.steps.map(x=>nm(x.agent)+'：'+x.title).join('、'),t.id);
-    if(S.settings.approvePlan){const ok=await ask('plan',`總管對「${t.title}」的分派計畫：${plan.plan}\n`+plan.steps.map((x,i)=>`${i+1}. ${nm(x.agent)}：${x.title}`).join('\n'),t);if(!ok)throw new Error('董事長否決了分派計畫')}
+    log(c,'分派計畫',plan.plan+'｜'+plan.steps.map(x=>nm(x.agent)+'：'+x.title+(x.part?`（附件${partLabel(t.att,x.part)}）`:'')).join('、'),t.id);
+    if(S.settings.approvePlan){const ok=await ask('plan',`總管對「${t.title}」的分派計畫：${plan.plan}\n`+plan.steps.map((x,i)=>stepLine(t,x,i)).join('\n'),t);if(!ok)throw new Error('老闆否決了分派計畫')}
     let prev='';
-    for(const [i,x] of plan.steps.entries()){const r=await work(x.agent,t,'work',`董事長的總任務：\n${t.prompt}\n\n你負責的子任務（第 ${i+1}/${plan.steps.length} 步）：${x.title}\n${x.instruction}${prev?'\n\n前面同事的成果：\n'+cut(prev,5000):''}`,'own',x.title);prev+=`【${nm(x.agent)}｜${x.title}】\n${r.text}\n\n`}
-    const fin=await work(c,t,'summary',`董事長的任務：\n${t.prompt}\n\n團隊各自的成果：\n${cut(prev,9000)}\n\n請整合成一份給董事長的最終報告：先講結論，再列重點和下一步。`,'boss','向董事長報告');
-    t.result=fin.text;
+    let okN=0;
+    for(const [i,x] of plan.steps.entries()){let r;try{r=await work(x.agent,t,'work',`老闆的總任務：\n${t.prompt}${attPart(t,x.part,plan.brief)}\n\n你負責的子任務（第 ${i+1}/${plan.steps.length} 步）：${x.title}\n${x.instruction}${prev?'\n\n前面同事的成果：\n'+cut(prev,5000):''}`,'own',x.title)}catch(e){const m=absent(x.agent,t,e,x.title);prev+=`【${nm(x.agent)}｜${x.title}】\n（這一步沒有完成：${m}）\n\n`;continue}okN++;prev+=`【${nm(x.agent)}｜${x.title}】\n${r.text}\n\n`}
+    if(!okN)throw new Error('每一步的負責員工都缺席了：'+t.absent.map(x=>`${nm(x.a)}（${x.why}）`).join('、'));
+    const miss=t.absent&&t.absent.length?`\n\n注意：${t.absent.map(x=>`${nm(x.a)} 負責的「${x.where}」`).join('、')}沒有完成。請在報告開頭說明少了哪些部分，不要假裝那部分已經做好。`:'';
+    const fin=await wrapUp(c,()=>work(c,t,'summary',`老闆的任務：\n${t.prompt}${attFor(t)}\n\n團隊各自的成果（員工只看過分到的附件段落）：\n${cut(prev,9000)}${miss}\n\n請整合成一份給老闆的最終報告：先講結論，再列重點和下一步。老闆只看你這一份，如果需要表格，請以完整附件為準，整合成一份完整的 Markdown 表格放在報告裡。`,'boss','向老闆報告'));
+    t.result=markNote(t,fin);
   },
   async meeting(t){
     const M=t.meet||null;
     const R2=M?(+M.rounds===3?3:1):Math.max(1,Math.min(3,+S.settings.rounds||2));
     let at=M&&Array.isArray(M.at)?M.at.filter(id=>st(id)).slice(0,6):[];
-    if(at.length<2){at=S.staff.filter(s=>s.meet).map(s=>s.id);if(at.length<2)at=[...new Set(at.concat(['gpt','gemini']))].slice(0,Math.max(2,at.length));at=at.slice(0,4)}
-    const bg=M&&M.ctx?`\n\n補充背景（董事長提供）：\n${M.ctx}`:'';
+    if(at.length<2){at=S.staff.filter(s=>s.meet).map(s=>s.id);if(at.length<2)at=[...new Set(at.concat(['gpt','gemini']))].slice(0,Math.max(2,at.length));at=at.slice(0,6)}
+    const ctx=M&&M.ctx?`\n\n補充背景（老闆提供）：\n${M.ctx}`:'',bg=ctx+attPrev(t),bgF=ctx+attFor(t);
     const deep=R2>=3?'這是深入辯論，看到你不同意的觀點就直接指出並說明理由。':'';
     for(const a of at){await go(a,'meet');setA(a,'meeting','開會：'+t.title)}
     let tr='';
-    for(let r=1;r<=R2;r++)for(const a of at){const x=await work(a,t,'speak',`會議主題：\n${t.prompt}${bg}\n\n與會者：${at.map(nm).join('、')}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。${deep}`,'meet','開會：'+t.title);setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
+    const gone=new Set();
+    for(let r=1;r<=R2;r++)for(const a of at){if(gone.has(a))continue;const here=at.filter(x=>!gone.has(x));let x;try{x=await work(a,t,'speak',`會議主題：\n${t.prompt}${bg}\n\n與會者：${here.map(nm).join('、')}${gone.size?`（${[...gone].map(nm).join('、')} 缺席）`:''}\n目前的討論紀錄：\n${tr||'（還沒有人發言）'}\n\n輪到你發言（第 ${r}/${R2} 輪）。請從你的職位出發，回應同事的觀點，再提出你的看法或建議，150 字以內。${deep}`,'meet','開會：'+t.title)}catch(e){absent(a,t,e,`第 ${r} 輪`);gone.add(a);await go(a,'own');continue}setA(a,'meeting');tr+=`${nm(a)}：${x.text}\n\n`}
+    if(gone.size>=at.length)throw new Error('所有與會者都缺席了：'+t.absent.map(x=>`${nm(x.a)}（${x.why}）`).join('、'));
     const c=S.settings.coordinator;
-    const fin=await work(c,t,'summary',`會議主題：\n${t.prompt}${bg}\n\n完整討論：\n${cut(tr,9000)}\n\n請替這場會議做結論給董事長：共識、還沒解決的分歧、待辦事項（標明負責的員工或董事長）。`,'meet','會議結論');
-    t.result=fin.text;
+    const miss=gone.size?`\n\n注意：${[...gone].map(nm).join('、')} 這次缺席，沒有發言。請在結論開頭註明少了他們的意見，不要替他們表態。`:'';
+    const fin=await wrapUp(c,()=>work(c,t,'summary',`會議主題：\n${t.prompt}${bgF}\n\n完整討論（與會者只看過附件預覽）：\n${cut(tr,9000)}${miss}\n\n請替這場會議做結論給老闆：共識、還沒解決的分歧、待辦事項（標明負責的員工或老闆）。${attHas(t.att)?'與會者只看過附件預覽，你有完整附件，請以完整附件為準修正他們的說法；老闆只看你這一份，如果需要表格，請整合成一份完整的 Markdown 表格。':''}`,'meet','會議結論'));
+    t.result=markNote(t,fin);
   }
 };
 let busy=false;
 async function pump(){
   if(busy)return;const t=S.tasks.slice().reverse().find(x=>x.status==='queued');if(!t)return;
   busy=true;t.status='running';t.updated=Date.now();save();renderAll();
-  try{if(!RUN[t.mode])throw new Error('不認得的任務類型');await RUN[t.mode](t);t.status='done';log('sys','完成',t.title,t.id);toast('「'+t.title+'」完成了')}
+  t.absent=[];
+  try{if(!RUN[t.mode])throw new Error('不認得的任務類型');await RUN[t.mode](t);attDrop(t.att);
+    if(t.absent.length){const w=[...new Set(t.absent.map(x=>nm(x.a)))].join('、');t.status='partial';log('sys','完成（有人缺席）',`${t.title}：${w} 缺席`,t.id);toast(`「${t.title}」完成了，但 ${w} 缺席`)}
+    else{t.status='done';log('sys','完成',t.title,t.id);toast('「'+t.title+'」完成了')}}
   catch(e){t.status='failed';t.error=e.message;log('sys','失敗',`${t.title}：${e.message}`,t.id);for(const a in A)if(['working','review','meeting'].includes(A[a].state))setA(a,'error');toast('任務沒完成，原因在任務看板')}
   for(const a in A)A[a].loc='own';
   t.updated=Date.now();save();renderAll();await sleep(300);
@@ -584,50 +791,318 @@ async function pump(){
 }
 function modeName(t){return t.mode==='one'?'交給 '+nm(t.assignee):({gpt:'交給 GPT',gemini:'交給 Gemini',auto:'總管分派',meeting:'召開會議'})[t.mode]||t.mode}
 function newTask(mode){
-  const v=$('#cmd').value.trim();if(!v){toast('先輸入任務內容');$('#cmd').focus();return}
-  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode,assignee:mode==='one'?($('#who').value||'gpt'):null,projectId:$('#proj').value||'p0',review:$('#rev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:''};
+  const v=$('#cmd').value.trim()||(att?'請參考我附上的檔案，照它的格式做一份相似的表格。':'');if(!v){toast('先輸入任務內容');$('#cmd').focus();return}
+  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),att:takeAtt(),mode,assignee:mode==='one'?($('#who').value||'gpt'):null,projectId:$('#proj').value||'p0',review:$('#rev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:''};
   S.tasks.unshift(t);if(S.tasks.length>300)S.tasks.length=300;S.cur=t.projectId;save();$('#cmd').value='';
   log('boss','下達任務',`${modeName(t)}：${t.title}`,t.id);renderAll();pump();
 }
 
+/* ---------- attachments: excel, csv, pdf, pptx, docx ---------- */
+const ATT_MAX=30000,ATT_SHORT=12000,ATT_PREV=3500;
+let att=null,xlP=null;
+const LIBP={};
+function loadLib(key,glob,srcs){
+  if(window[glob])return Promise.resolve(window[glob]);if(LIBP[key])return LIBP[key];
+  LIBP[key]=new Promise((res,rej)=>{let i=0;const next=()=>{if(window[glob]){res(window[glob]);return}if(i>=srcs.length){LIBP[key]=null;rej(new Error(key));return}const [u,sri,extra]=srcs[i++];const s=document.createElement('script');let done=false;const fail=()=>{if(done)return;done=true;s.remove();next()};const tm=setTimeout(fail,20000);s.src=u;s.async=true;s.crossOrigin='anonymous';if(sri)s.integrity=sri;s.onload=()=>{if(done)return;done=true;clearTimeout(tm);if(window[glob]){if(extra)try{extra(window[glob])}catch(e){}res(window[glob])}else next()};s.onerror=()=>{clearTimeout(tm);fail()};document.head.appendChild(s)};next()});
+  return LIBP[key];
+}
+function loadXLSX(){return loadLib('xlsx','XLSX',[['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw'],['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','']])}
+function loadZip(){return loadLib('zip','JSZip',[['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'],['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','']])}
+let PDFBASE='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+function loadPDF(){return loadLib('pdf','pdfjsLib',[['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js','sha384-OemFRmhjDZwhIKuUld0HJozkF2YErsgDaCL41trxGQZt4/WgnopJQqQl2DvDZ07Z',L=>{PDFBASE='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';L.GlobalWorkerOptions.workerSrc=PDFBASE+'legacy/build/pdf.worker.min.js'}],['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','',L=>{PDFBASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';L.GlobalWorkerOptions.workerSrc=PDFBASE+'pdf.worker.min.js'}]])}
+function decodeText(buf){const u=new Uint8Array(buf);try{return new TextDecoder('utf-8',{fatal:true}).decode(u).replace(/^﻿/,'')}catch(e){try{return new TextDecoder('big5').decode(u)}catch(e2){return new TextDecoder().decode(u)}}}
+function parseCSV(s,d){const rows=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"'&&f==='')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
+function tidy(rows){const out=[];for(const r of rows||[]){const x=(Array.isArray(r)?r:[r]).slice(0,80).map(v=>v==null?'':String(v).trim());while(x.length&&x[x.length-1]==='')x.pop();if(x.length)out.push(x)}return out}
+const csvCell=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csvLine=r=>r.map(csvCell).join(',');
+/* table attachment: each sheet keeps its header line and data lines, so one part can be handed to one employee */
+function buildAtt(name,sheets){
+  let used=0,total=0,kept=0,trunc=false,head=null;const info=[],segs=[];
+  for(const sh of sheets){const rows=sh.rows;total+=rows.length;info.push({name:sh.name,rows:rows.length});if(!rows.length)continue;if(!head)head=rows[0].slice(0,12);
+    const sg={name:String(sh.name).slice(0,60),head:csvLine(rows[0]),lines:[],total:rows.length-1};segs.push(sg);
+    if(trunc){sg.skip=true;continue}
+    used+=sg.name.length+sg.head.length+30;kept++;
+    for(const r of rows.slice(1)){const line=csvLine(r);if(used+line.length+1>ATT_MAX){trunc=true;break}sg.lines.push(line);used+=line.length+1;kept++}}
+  return{name:String(name).slice(0,120),kind:'table',sheets:info,rows:total,kept,trunc,head:head||[],segs}
+}
+/* document attachment: one part per page, slide or section */
+const UNIT={pdf:'頁',pptx:'張投影片',docx:'段',md:'段',txt:'段'};
+function buildDoc(name,type,segs0,total){
+  let used=0,trunc=false;const segs=[];
+  for(const s of segs0){const t=String(s.text||'').trim(),ti=String(s.title||'').replace(/\s+/g,' ').trim().slice(0,80);const add=t.length+ti.length+20;if(used+add>ATT_MAX){if(!segs.length){segs.push({n:s.n,title:ti,text:t.slice(0,ATT_MAX-200)+'\n…（這裡太長，後面沒放進來）'})}trunc=true;break}segs.push({n:s.n,title:ti,text:t});used+=add}
+  return{name:String(name).slice(0,120),kind:'doc',type,unit:UNIT[type]||'段',count:total||segs0.length,kept:segs.length,trunc,chars:used,head:[],segs}
+}
+function attHas(a){return !!(a&&(a.text||(a.segs&&a.segs.length)))}
+function attDrop(a){if(a){delete a.text;delete a.segs}}
+const segHead=(a,s)=>`## 第 ${s.n} ${a.unit}${s.title?'：'+s.title:''}`;
+function sheetText(s){if(s.skip)return `=== 工作表：${s.name}（${s.total} 列資料）=== 檔案太長，這個工作表沒放進來`;return `=== 工作表：${s.name}（${s.total} 列資料）===\n${[s.head].concat(s.lines).join('\n')}${s.lines.length<s.total?`\n…（這個工作表後面還有 ${s.total-s.lines.length} 列沒放進來）`:''}`}
+function attText(a){if(!a)return '';if(a.text)return a.text;if(!a.segs)return '';return a.kind==='doc'?a.segs.map(s=>segHead(a,s)+'\n'+s.text).join('\n\n'):a.segs.map(sheetText).join('\n\n')}
+function attDesc(a){if(!a)return '';if(a.kind==='doc')return `${a.count} ${a.unit}${a.trunc?`（只讀進前 ${a.kept} ${a.unit}）`:''}${a.edited?`（老闆刪掉了 ${a.edited} 處用不到的內容）`:''}`;return `${(a.sheets||[]).length} 個工作表 · ${a.rows} 列${a.trunc?`（只送出前 ${a.kept} 列）`:''}`}
+function attPreview(a){
+  if(!a)return '';
+  if(!a.segs)return cut(a.text||'',ATT_PREV);
+  if(a.kind==='doc'){let o=`文件大綱（共 ${a.count} ${a.unit}${a.trunc?`，讀進前 ${a.kept} ${a.unit}`:''}）：\n`;
+    for(const s of a.segs){const l=`第 ${s.n} ${a.unit}：${s.title||String(s.text).replace(/\s+/g,' ').slice(0,50)}\n`;if(o.length+l.length>ATT_PREV-700){o+=`…（後面還有 ${a.segs.length-a.segs.indexOf(s)} ${a.unit}沒列出）\n`;break}o+=l}
+    const f=a.segs.find(s=>String(s.text).trim().length>20)||a.segs[0];if(f)o+=`\n開頭一段（第 ${f.n} ${a.unit}）：\n${cut(f.text,600)}`;return o}
+  let o='';for(const s of a.segs){if(o.length>ATT_PREV){o+='…（還有其他工作表沒列出）\n';break}o+=`=== 工作表：${s.name}（共 ${s.total} 列資料${s.total>20?'，這裡只列前 20 列':''}）===\n${[s.head].concat(s.lines.slice(0,20)).join('\n')}\n\n`}
+  return cut(o,ATT_PREV+800);
+}
+function normPart1(p){let sheet='',from=0,to=0;
+  if(typeof p==='string'||typeof p==='number'){const m=String(p).match(/(\d+)\s*(?:[-~～到至–—]\s*(\d+))?/);if(!m)return null;from=+m[1];to=+(m[2]||m[1])}
+  else if(p&&typeof p==='object'){sheet=String(p.sheet||'').trim().slice(0,60);from=parseInt(p.from,10)||0;to=parseInt(p.to,10)||0}else return null;
+  if(from&&!to)to=from;if(to&&!from)from=1;if(from>to)[from,to]=[to,from];if(!sheet&&!from)return null;return{sheet,from,to}}
+function normPart(p){if(p==null||p==='')return null;const L=(Array.isArray(p)?p:[p]).map(normPart1).filter(Boolean).slice(0,3);return L.length?L:null}
+function partLabel(a,parts){if(!parts||!parts.length)return '';return parts.map(p=>a&&a.kind!=='doc'?`${p.sheet?`工作表「${p.sheet}」`:''}${p.from?`第 ${p.from} 到 ${p.to} 列`:'整張'}`:`第 ${p.from}${p.to!==p.from?` 到 ${p.to}`:''} ${a&&a.unit||'段'}`).join('、')}
+function findSheet(a,name){if(!name)return a.segs[0];return a.segs.find(s=>s.name===name)||a.segs.find(s=>s.name.includes(name)||name.includes(s.name))||null}
+function attSlice(a,parts){
+  if(!a||!a.segs||!parts)return '';let o='';
+  for(const p of parts){
+    if(a.kind==='doc'){for(const s of a.segs)if(s.n>=p.from&&s.n<=p.to){if(o.length>ATT_MAX)break;o+=segHead(a,s)+'\n'+s.text+'\n\n'}}
+    else{const s=findSheet(a,p.sheet);if(!s||s.skip)continue;const f=Math.max(1,p.from||1),t=Math.min(s.lines.length,p.to||s.lines.length);if(f>t)continue;o+=`=== 工作表：${s.name}（第 ${f} 到 ${t} 列資料，共 ${s.total} 列）===\n${[s.head].concat(s.lines.slice(f-1,t)).join('\n')}\n\n`}}
+  return o.length>ATT_MAX?o.slice(0,ATT_MAX)+'\n…（太長，後面省略）':o.trim();
+}
+const TBL_HINT='如果要做出表格，請用 Markdown 表格輸出，第一列放欄位名稱。';
+function attFor(t,short){const a=t&&t.att;if(!attHas(a))return '';const lim=short?ATT_SHORT:ATT_MAX;let x=attText(a),more='';if(x.length>lim){x=x.slice(0,lim);more='\n…（為了省費用，這裡只放前面一部分）'}
+  const what=a.kind==='doc'?`${a.count} ${a.unit}，已轉成文字，每${a.unit==='張投影片'?'張投影片':a.unit}一段`:`${(a.sheets||[]).length} 個工作表，每個工作表轉成 CSV`;
+  return `\n\n【附件：「${a.name}」${short?'前面一部分':'全文'}】（${what}）：\n${x}${more}\n（附件到這裡結束）\n${TBL_HINT}`}
+function attPrev(t,brief){const a=t&&t.att;if(!attHas(a))return '';
+  return `\n\n【附件：「${a.name}」預覽】老闆附了檔案（${attDesc(a)}）。為了省費用，完整內容只有總管讀，你這裡只有預覽：\n${attPreview(a)}\n（預覽到這裡結束）${brief?`\n\n總管整理的附件重點：\n${brief}`:''}\n請只根據你看到的內容發言或工作，不要假裝看過整份檔案；需要整份資料的部分，交給總管彙整。`}
+function attPart(t,parts,brief){const a=t&&t.att;if(!attHas(a))return '';const x=parts&&attSlice(a,parts);if(!x)return attPrev(t,brief);
+  return `\n\n【附件：「${a.name}」${partLabel(a,parts)}】總管只把這份工作需要的段落交給你（整份檔案是 ${attDesc(a)}）：\n${x}\n（段落到這裡結束）${brief?`\n\n總管整理的附件重點：\n${brief}`:''}\n${TBL_HINT}`}
+function attOutline(a){if(!attHas(a)||!a.segs)return '';if(a.kind==='doc')return `附件共 ${a.count} ${a.unit}，你看到的是第 ${numRanges(a.segs.map(s=>s.n))} ${a.unit}，用「## 第 N ${a.unit}」分段。`;return '附件的工作表：'+a.segs.filter(s=>!s.skip).map(s=>`「${s.name}」${s.lines.length} 列資料（第一列是標題，不算在列數裡）`).join('、')+'。'}
+/* xml helpers for pptx and docx */
+const xmlDec=s=>String(s).replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);/gi,(m,e)=>{const l=e.toLowerCase();return l==='lt'?'<':l==='gt'?'>':l==='amp'?'&':l==='quot'?'"':l==='apos'?"'":l[1]==='x'?String.fromCodePoint(parseInt(l.slice(2),16)):String.fromCodePoint(+l.slice(1))});
+const zstr=async(zip,p)=>{const f=zip.file(p);return f?f.async('string'):''};
+function relMap(xml){const m={};for(const r of String(xml).matchAll(/<Relationship\b[^>]*>/g)){const id=(r[0].match(/\bId="([^"]+)"/)||[])[1],tg=(r[0].match(/\bTarget="([^"]+)"/)||[])[1],ty=(r[0].match(/\bType="([^"]+)"/)||[])[1];if(id&&tg)m[id]={t:xmlDec(tg),type:ty||''}}return m}
+function resolvePath(base,t){if(t.startsWith('/'))return t.slice(1);const p=base.split('/');p.pop();for(const x of t.split('/')){if(x==='..')p.pop();else if(x&&x!=='.')p.push(x)}return p.join('/')}
+const mdCell=s=>String(s).replace(/\|/g,'／').replace(/\s*\n\s*/g,' ').trim();
+function mdTable(rows){rows=rows.filter(r=>r.some(c=>c));if(!rows.length)return '';const w=Math.max(...rows.map(r=>r.length));const ln=r=>'| '+Array.from({length:w},(_,i)=>mdCell(r[i]||'')).join(' | ')+' |';return [ln(rows[0]),ln(Array(w).fill('---'))].concat(rows.slice(1).map(ln)).join('\n')}
+function aParas(xml){const out=[];for(const p of String(xml).matchAll(/<a:p\b[\s\S]*?<\/a:p>/g)){let t='';for(const m of p[0].matchAll(/<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>|<a:br\b[^>]*\/>/g))t+=m[1]!==undefined?xmlDec(m[1]):'\n';const lv=+((p[0].match(/<a:pPr\b[^>]*\blvl="(\d)"/)||[])[1]||0);if(t.trim())out.push({t:t.trim(),lv})}return out}
+function slideText(xml){
+  let title='';const body=[];
+  for(const m of String(xml).matchAll(/<p:(sp|graphicFrame)\b[\s\S]*?<\/p:\1>/g)){const x=m[0];
+    if(m[1]==='graphicFrame'){if(!/<a:tbl\b/.test(x))continue;const rows=[...x.matchAll(/<a:tr\b[\s\S]*?<\/a:tr>/g)].map(r=>[...r[0].matchAll(/<a:tc\b[\s\S]*?<\/a:tc>/g)].map(c=>aParas(c[0]).map(p=>p.t).join(' ')));const tb=mdTable(rows);if(tb)body.push(tb);continue}
+    const ph=(x.match(/<p:ph\b[^>]*\btype="(\w+)"/)||[])[1]||'';if(/^(sldNum|dt|ftr|hdr|sldImg)$/.test(ph))continue;
+    const ps=aParas(x);if(!ps.length)continue;
+    if(/^(title|ctrTitle)$/.test(ph)&&!title){title=ps.map(p=>p.t).join(' ');continue}
+    for(const p of ps)body.push('  '.repeat(p.lv)+'- '+p.t.replace(/\n/g,' '))}
+  return{title,text:body.join('\n')};
+}
+async function pptxSegs(zip){
+  const pres=await zstr(zip,'ppt/presentation.xml'),rels=relMap(await zstr(zip,'ppt/_rels/presentation.xml.rels'));
+  let order=[];for(const m of pres.matchAll(/<p:sldId\b[^>]*?\br:id="([^"]+)"/g)){const r=rels[m[1]];if(r)order.push(resolvePath('ppt/presentation.xml',r.t))}
+  if(!order.length)order=Object.keys(zip.files).filter(f=>/^ppt\/slides\/slide\d+\.xml$/.test(f)).sort((a,b)=>+a.match(/(\d+)\.xml$/)[1]-+b.match(/(\d+)\.xml$/)[1]);
+  const segs=[];
+  for(const [i,p] of order.entries()){const xml=await zstr(zip,p);if(!xml)continue;const s=slideText(xml);let text=s.text;
+    const sr=relMap(await zstr(zip,p.replace(/([^/]+)$/,'_rels/$1.rels')));const nr=Object.values(sr).find(r=>/notesSlide$/.test(r.type));
+    if(nr){const nt=slideText(await zstr(zip,resolvePath(p,nr.t))).text.replace(/^- /gm,'').trim();if(nt)text+=(text?'\n\n':'')+'講者備註：\n'+nt}
+    if(/<p:sld\b[^>]*\bshow="0"/.test(xml))text='（這張是隱藏投影片）\n'+text;
+    segs.push({n:i+1,title:s.title,text:text||'（這張投影片沒有文字）'})}
+  return segs;
+}
+function wParaText(x){x=x.replace(/<w:pPr\b[\s\S]*?<\/w:pPr>/,'');let t='';for(const m of x.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br\b[^>]*\/>|<w:cr\/>/g))t+=m[1]!==undefined?xmlDec(m[1]):m[0].startsWith('<w:tab')?'\t':'\n';return t}
+function docxStyles(xml){const lv={};for(const m of String(xml).matchAll(/<w:style\b[^>]*\bw:styleId="([^"]+)"[^>]*>([\s\S]*?)<\/w:style>/g)){const n=((m[2].match(/<w:name w:val="([^"]+)"/)||[])[1]||'').toLowerCase(),o=(m[2].match(/<w:outlineLvl w:val="(\d)"/)||[])[1];const h=n.match(/^heading (\d)$/);if(h)lv[m[1]]=+h[1];else if(n==='title')lv[m[1]]=1;else if(o!==undefined&&+o<6)lv[m[1]]=+o+1}return lv}
+function docxBlocks(body){
+  const out=[];let i=0;const re=/<w:(tbl|p)\b/g;
+  while(true){re.lastIndex=i;const m=re.exec(body);if(!m)break;const s=m.index;
+    if(m[1]==='p'){const gt=body.indexOf('>',s);if(body[gt-1]==='/'){i=gt+1;continue}const e=body.indexOf('</w:p>',s);if(e<0)break;out.push({k:'p',x:body.slice(s,e+6)});i=e+6}
+    else{let d=0,j=s;const tr=/<w:tbl\b|<\/w:tbl>/g;tr.lastIndex=s;let t;while((t=tr.exec(body))){d+=t[0]==='</w:tbl>'?-1:1;if(!d){j=t.index+8;break}}if(d){j=body.length}out.push({k:'tbl',x:body.slice(s,j)});i=j}}
+  return out;
+}
+async function docxSegs(zip){
+  const doc=await zstr(zip,'word/document.xml');if(!doc)throw new Error('notdocx');
+  const lv=docxStyles(await zstr(zip,'word/styles.xml'));const body=(doc.match(/<w:body\b[^>]*>([\s\S]*)<\/w:body>/)||[])[1]||doc;
+  const segs=[];let cur=null;const flush=()=>{if(cur&&(cur.text.trim()||cur.title))segs.push({n:segs.length+1,title:cur.title,text:cur.text.trim()});cur=null};
+  const add=(s,title,lvl)=>{if(lvl&&lvl<=2&&cur&&cur.text.trim())flush();if(!cur)cur={title:'',text:''};if(title&&!cur.title&&!cur.text.trim()){cur.title=title;return}cur.text+=s+'\n\n';if(cur.text.length>2500)flush()};
+  for(const b of docxBlocks(body)){
+    if(b.k==='tbl'){const rows=[...b.x.matchAll(/<w:tr\b[\s\S]*?<\/w:tr>/g)].map(r=>[...r[0].matchAll(/<w:tc\b[\s\S]*?<\/w:tc>/g)].map(c=>[...c[0].matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)].map(p=>wParaText(p[0]).trim()).filter(Boolean).join(' ')));const tb=mdTable(rows);if(tb)add(tb);continue}
+    const t=wParaText(b.x).trim();if(!t)continue;
+    const sid=(b.x.match(/<w:pStyle w:val="([^"]+)"/)||[])[1],ol=(b.x.match(/<w:outlineLvl w:val="(\d)"/)||[])[1];const h=(sid&&lv[sid])||(ol!==undefined&&+ol<6?+ol+1:0);
+    if(h){add('#'.repeat(Math.min(h+1,6))+' '+t.replace(/\s+/g,' '),t.replace(/\s+/g,' '),h);continue}
+    add((/<w:numPr\b/.test(b.x)?'- ':'')+t)}
+  flush();return segs;
+}
+async function pdfSegs(L,buf){
+  const pdf=await L.getDocument({data:new Uint8Array(buf),isEvalSupported:false,cMapUrl:PDFBASE+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFBASE+'standard_fonts/'}).promise;const n=pdf.numPages,segs=[];let used=0;
+  for(let i=1;i<=n;i++){if(used>ATT_MAX+2000){segs.push({n:i,text:'',stop:true});break}const pg=await pdf.getPage(i);const c=await pg.getTextContent();let o='',lastY=null;
+    for(const it of c.items){if(!('str' in it))continue;const y=it.transform?it.transform[5]:null;if(lastY!==null&&y!==null&&o){const dy=Math.abs(y-lastY),h=it.height||10;if(dy>h*1.9&&!o.endsWith('\n\n'))o+=o.endsWith('\n')?'\n':'\n\n';else if(dy>Math.max(2,h*0.6)&&!o.endsWith('\n'))o+='\n'}o+=it.str;if(it.hasEOL)o+='\n';if(y!==null)lastY=y}
+    o=o.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();used+=o.length;segs.push({n:i,text:o});if(pg.cleanup)pg.cleanup()}
+  try{await pdf.destroy()}catch(e){}
+  return{segs:segs.filter(s=>!s.stop),pages:n};
+}
+async function readDoc(file,ext,buf){
+  const nolib=w=>toast(HOSTED?`預覽裡載不到${w}讀取工具，請用自己的瀏覽器開這個網頁再附加`:`${w}讀取工具載不進來，請檢查網路後再試一次`);
+  if(ext==='pdf'){let L;try{L=await loadPDF()}catch(e){nolib('PDF ');return null}
+    let r;try{r=await pdfSegs(L,buf)}catch(e){toast(/password/i.test(e&&(e.name+e.message)||'')?'這份 PDF 有設密碼，請先拿掉密碼再附加':'讀不懂這份 PDF，可能檔案壞了');return null}
+    const hf=stripHF(r.segs);r.segs=hf.segs;
+    const real=r.segs.filter(s=>s.text.replace(/\s/g,'').length>=5).length;
+    if(!real){toast('這份 PDF 是圖片（像是掃描檔），讀不到文字');return null}
+    for(const s of r.segs)if(!s.text)s.text='（這頁沒有文字，可能是圖片）';
+    const a=buildDoc(file.name,'pdf',r.segs,r.pages);if(real<r.segs.length)a.note=`有 ${r.segs.length-real} 頁沒有文字（可能是圖片），員工看不到那幾頁。`;return withHF(a,hf,r.pages)}
+  if(ext==='md'||ext==='txt'){const segs=textSegs(decodeText(buf));if(!segs.some(s=>s.text.replace(/\s/g,'').length)){toast('這個檔案裡沒有讀到文字');return null}const hf=stripHF(segs);const a=buildDoc(file.name,ext,hf.segs,hf.segs.length);if(segs.paged)a.unit='頁';return withHF(a,hf,hf.segs.length)}
+  let Z;try{Z=await loadZip()}catch(e){nolib(ext==='pptx'?' PPT ':' Word ');return null}
+  let zip;try{zip=await Z.loadAsync(buf)}catch(e){toast(`讀不懂這個檔案，可能有設密碼或檔案壞了。請在 ${ext==='pptx'?'PowerPoint':'Word'} 另存一份新的再試`);return null}
+  let segs;try{segs=ext==='pptx'?await pptxSegs(zip):await docxSegs(zip)}catch(e){toast('讀不懂這個檔案，可能檔案壞了');return null}
+  if(!segs.length||!segs.some(s=>s.text.replace(/\s/g,'').length>0&&!/^（這張投影片沒有文字）$/.test(s.text))){toast(ext==='pptx'?'這份簡報裡沒有讀到文字（可能都是圖片）':'這份文件裡沒有讀到文字');return null}
+  const hf=stripHF(segs,true);return withHF(buildDoc(file.name,ext,hf.segs,hf.segs.length),hf,hf.segs.length);
+}
+/* text documents (.md, .txt): split by headings, form feeds (page breaks) and blank-line paragraphs */
+function textSegs(s){
+  s=String(s).replace(/\r\n?/g,'\n');const segs=[];let cur=null,fence=false;
+  const flush=()=>{if(cur){const t=cur.lines.join('\n').replace(/^\n+|\s+$/g,'');if(t||cur.title)segs.push({n:segs.length+1,title:cur.title,text:t||'（這段只有標題）'})}cur=null};
+  const pages=s.split('\f');
+  for(const pg of pages){if(pages.length>1)flush();
+    for(const ln of pg.split('\n')){
+      if(/^\s*(```|~~~)/.test(ln))fence=!fence;
+      const h=!fence&&ln.match(/^(#{1,3})\s+(.+?)\s*#*\s*$/);
+      if(h){flush();cur={title:h[2].replace(/\s+/g,' ').trim(),lines:[]};continue}
+      if(!cur)cur={title:'',lines:[]};
+      if(!fence&&!ln.trim()&&cur.lines.join('\n').length>(cur.title?2500:1500))flush();
+      else cur.lines.push(ln)}}
+  flush();segs.paged=pages.length>1&&segs.length===pages.filter(x=>x.trim()).length;return segs;
+}
+/* lines that repeat at the top or bottom of most pages/sections: headers, footers, page numbers */
+const HF_SKIP=/^(講者備註：|（這張是隱藏投影片）|\||#{1,6}\s|- )/;
+const hfKey=l=>l.replace(/\s+/g,' ').trim().toLowerCase();
+const hfNum=k=>k.replace(/\d+/g,'#');
+const pageLike=t=>/\d/.test(t)&&!t.replace(/\d+/g,'').replace(/[\s\-–—_.,，、:：\/|()（）\[\]·]|第|頁|页|共|頁次|page|of|p\./gi,'');
+function stripHF(segs,strict){
+  const raw=segs.map(s=>Object.assign({},s));const live=segs.filter(s=>String(s.text||'').trim());
+  if(live.length<3)return{segs,raw,lines:[],n:0};
+  const E=2,edge=s=>{const L=String(s.text).split('\n'),top=[],bot=[];for(let i=0;i<L.length&&top.length<E;i++)if(L[i].trim())top.push(i);for(let i=L.length-1;i>=0&&bot.length<E;i--)if(L[i].trim()&&!top.includes(i))bot.push(i);return{L,idx:top.concat(bot),first:top[0],last:bot.length?bot[0]:top[top.length-1]}};
+  const ok=t=>t&&t.length<=120&&(!HF_SKIP.test(t)||pageLike(t));
+  const cE=new Map(),cN=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  for(const s of live){const e=edge(s),sE=new Set(),sN=new Set();for(const i of e.idx){const t=e.L[i].trim();if(!ok(t))continue;const k=hfKey(t);if(!sE.has(k)){sE.add(k);inc(cE,k)}const n=hfNum(k);if(n!==k&&!sN.has(n)){sN.add(n);inc(cN,n)}}}
+  const need=Math.max(3,Math.ceil(live.length*0.6));
+  const badE=new Set([...cE].filter(x=>x[1]>=need).map(x=>x[0])),badN=new Set([...cN].filter(x=>x[1]>=need).map(x=>x[0]));
+  if(!badE.size&&!badN.size)return{segs,raw,lines:[],n:0};
+  let n=0;const ex=new Map();
+  const out=segs.map(s=>{if(!String(s.text||'').trim())return s;const e=edge(s);
+    const drop=new Set(e.idx.filter(i=>{const t=e.L[i].trim();if(!ok(t))return false;const k=hfKey(t),nk=hfNum(k);
+      const hit=badE.has(k)||(nk!==k&&badN.has(nk)&&(pageLike(t)||(!strict&&(i===e.first||i===e.last)&&t.length<=60)));
+      if(hit&&!ex.has(nk))ex.set(nk,t);return hit}));
+    if(!drop.size)return s;n+=drop.size;const text=e.L.filter((x,i)=>!drop.has(i)).join('\n').replace(/^\n+|\s+$/g,'');return Object.assign({},s,{text:text||'（這裡只有頁首頁尾）'})});
+  return{segs:out,raw,lines:[...ex.values()].slice(0,4),n};
+}
+function withHF(a,hf,total){if(!a)return a;if(hf&&hf.n){a.hf={lines:hf.lines,n:hf.n};a._raw=buildDoc(a.name,a.type,hf.raw,total).segs}a._base=JSON.parse(JSON.stringify(a.segs));a.edited=0;return a}
+function numRanges(ns){const o=[];for(let i=0;i<ns.length;i++){let j=i;while(j+1<ns.length&&ns[j+1]===ns[j]+1)j++;o.push(j>i?`${ns[i]} 到 ${ns[j]}`:String(ns[i]));i=j}return o.join('、')||'0'}
+/* preview: delete paragraphs or whole pages before sending */
+const paras=t=>String(t||'').split(/\n[ \t]*\n/).filter(x=>x.trim());
+let pvOpen=false;
+function attEdited(){const a=att;a.kept=a.segs.length;a.chars=a.segs.reduce((x,s)=>x+s.text.length+s.title.length+20,0);renderAtt()}
+async function readAtt(file){
+  if(!file)return;
+  try{
+    let ext=(String(file.name).split('.').pop()||'').toLowerCase();
+    if(ext==='ppt'){toast('舊版 .ppt 讀不了，請先在 PowerPoint 另存成 .pptx 再附加');return}
+    if(ext==='doc'){toast('舊版 .doc 讀不了，請先在 Word 另存成 .docx 再附加');return}
+    if(ext==='markdown')ext='md';const isDoc=['pdf','pptx','docx','md','txt'].includes(ext);
+    const big=ext==='md'||ext==='txt'?15:isDoc?40:15;if(file.size>big*1024*1024){toast(isDoc?`檔案超過 ${big} MB，請先拿掉用不到的頁面或內容`:'檔案超過 15 MB，請先刪掉用不到的工作表或列');return}
+    toast('正在讀取「'+file.name+'」…');
+    const buf=await file.arrayBuffer();
+    if(isDoc){const a=await readDoc(file,ext,buf);if(!a)return;att=a;pvOpen=false;renderAtt();toast(a.trunc?`已附加「${file.name}」，但內容太長，只讀進前 ${a.kept} ${a.unit}`:`已附加「${file.name}」（${a.count} ${a.unit}）`);return}
+    let sheets;
+    if(['csv','tsv'].includes(ext)){const s=decodeText(buf);const first=s.split('\n')[0]||'';const d=ext==='tsv'||first.split('\t').length>first.split(',').length?'\t':',';sheets=[{name:String(file.name).replace(/\.[^.]+$/,'')||'工作表1',rows:tidy(parseCSV(s,d))}]}
+    else{let X;try{X=await loadXLSX()}catch(e){toast(HOSTED?'預覽裡載不到 Excel 讀取工具。請用自己的瀏覽器開，或先在 Excel 另存成 CSV 再附加':'Excel 讀取工具載不進來，請檢查網路，或先在 Excel 另存成 CSV 再附加');return}
+      const wb=X.read(buf,{type:'array'});sheets=wb.SheetNames.map(n=>({name:n,rows:tidy(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:'',blankrows:false}))}))}
+    const a=buildAtt(file.name,sheets);if(!a.rows){toast('這個檔案裡沒有讀到資料');return}
+    att=a;pvOpen=false;renderAtt();toast(a.trunc?`已附加「${file.name}」，但檔案太大，只會送出前 ${a.kept} 列`:`已附加「${file.name}」`);
+  }catch(e){toast('讀不懂這個檔案'+(/password|encrypt/i.test(e&&e.message||'')?'，可能有設密碼':'')+'，可以先另存成新檔再試')}
+  finally{const f=$('#attFile');if(f)f.value=''}
+}
+function takeAtt(){if(!att)return null;const a=att;att=null;pvOpen=false;delete a._base;delete a._raw;delete a.hfBack;renderAtt();return a}
+function renderAtt(){
+  const box=$('#attBox');if(!box)return;if(!att){box.hidden=true;box.innerHTML='';return}
+  const sid=$('#who').value||'gpt',e=engOf(sid),pr=staffPrice(sid)||S.settings.price[e],tok=est(attText(att)),c=tok*(+pr.in||0)/1e6;
+  const co=S.settings.coordinator,ce=engOf(co),cpr=coordModelFor(co)?S.settings.price.coord:(staffPrice(co)||S.settings.price[ce]),cc=tok*(+cpr.in||0)/1e6;
+  const doc=att.kind==='doc',chip=doc?`${att.count} ${att.unit} · 約 ${(att.chars||0).toLocaleString()} 字`:`${att.sheets.length} 個工作表 · ${att.rows} 列`;
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><div style="min-width:0;flex:1"><b>${esc(att.name)}</b> <span class="chip t">${chip}</span></div>${doc?`<button class="btn s" data-act="pvTog" aria-expanded="${pvOpen}">${pvOpen?'收起預覽':'預覽、刪段落'}</button>`:''}<button class="btn s" data-act="attDel">移除附件</button></div>
+  ${doc?'':`<div class="sm mut">${att.sheets.map(s=>`${esc(s.name)}（${s.rows} 列）`).join('、')}</div>`}
+  ${att.trunc?`<div class="sm" style="color:var(--acc)">${doc?`內容太長，只讀進前 ${att.kept} ${att.unit}，後面的大家都看不到。`:`檔案太大，只會送出前 ${att.kept} 列，後面的員工看不到。`}</div>`:''}
+  ${att.note?`<div class="sm" style="color:var(--acc)">${esc(att.note)}</div>`:''}
+  ${doc?pvHTML():''}
+  <div class="sm mut">約 ${tok.toLocaleString()} tokens。交給一位員工：${esc(nm(sid))} 讀全文一次，約 ${homeUse(e)?`0 元（用家裡電腦的 ${HACC[e]} 額度）`:isDemo(e)?'0 元（示範模式不計費）':usd(c)}。總管分派和開會：只有總管 ${esc(nm(co))} 讀全文（約 ${homeUse(ce)?'0 元（家裡電腦）':isDemo(ce)?'0 元（示範）':usd(cc)} 一次，分派時規劃和彙整各讀一次），其他員工只看預覽或分到的段落。最後只有總管給你一份結果。</div>`;
+  box.hidden=false;
+}
+function pvHTML(){
+  const a=att;let o='';
+  if(a.hf)o+=`<div class="sm mut">已自動拿掉每${a.unit==='張投影片'?'張':a.unit==='頁'?'頁':'段'}重複的頁首、頁尾或頁碼，共 ${a.hf.n} 行，例如：<span class="hfl">${a.hf.lines.map(x=>'「'+esc(x)+'」').join('')}</span> ${a._raw?`<button class="btn s" data-act="pvHF">${a.hfBack?'再拿掉頁首頁尾':'放回頁首頁尾'}</button>`:''}</div>`;
+  if(a.edited)o+=`<div class="sm" style="color:var(--acc)">你刪掉了 ${a.edited} 處內容，員工只會看到留下來的部分。 <button class="btn s" data-act="pvUndo">全部復原</button></div>`;
+  if(!pvOpen)return o+(a.edited||a.hf?'':`<div class="sm mut">送出前可以按「預覽、刪段落」拿掉用不到的部分；不看也可以直接下指令。</div>`);
+  o+=`<div class="pv" id="pvBox">`+a.segs.map((s,i)=>{const P=paras(s.text);return `<div class="pvs"><div class="ph"><b>第 ${s.n} ${esc(a.unit)}${s.title?'：'+esc(s.title):''}</b><button class="btn s r" data-act="pvSeg" data-id="${i}">刪掉這${a.unit==='張投影片'?'張':a.unit}</button></div>${P.map((p,j)=>`<div class="pvp"><div class="tx">${esc(p)}</div>${P.length>1?`<button class="btn s" data-act="pvPara" data-id="${i}:${j}" aria-label="刪掉這一段">✕</button>`:''}</div>`).join('')}</div>`}).join('')+`</div>`;
+  return o;
+}
+/* tables in replies */
+const SEP=/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const cellClean=s=>String(s).replace(/<br\s*\/?>/gi,'\n').replace(/\*\*(.+?)\*\*/g,'$1').replace(/`([^`]*)`/g,'$1').trim();
+function mdCells(l){let s=l.trim();if(s.startsWith('|'))s=s.slice(1);if(s.endsWith('|')&&!s.endsWith('\\|'))s=s.slice(0,-1);const out=[];let cur='';for(let i=0;i<s.length;i++){if(s[i]==='\\'&&s[i+1]==='|'){cur+='|';i++}else if(s[i]==='|'){out.push(cur);cur=''}else cur+=s[i]}out.push(cur);return out.map(cellClean)}
+function titleAbove(L,i){for(let j=i-1;j>=0&&j>=i-2;j--){const s=L[j].trim();if(!s)continue;const m=s.match(/^#{1,6}\s+(.+)$/)||s.match(/^\*\*(.+?)\*\*[:：]?$/)||s.match(/^(.{1,30})[:：]$/);return m?cellClean(m[1]).replace(/[:：]$/,''):''}return ''}
+function findTables(text){
+  const L=String(text||'').split('\n'),T=[];let i=0;
+  while(i<L.length){
+    const fm=L[i].trim().match(/^```\s*(csv|tsv)\s*$/i);
+    if(fm){const d=fm[1].toLowerCase()==='tsv'?'\t':',';let j=i+1;const buf=[];while(j<L.length&&!/^\s*```/.test(L[j])){buf.push(L[j]);j++}const rows=tidy(parseCSV(buf.join('\n'),d));if(rows.length)T.push({title:titleAbove(L,i),rows});i=j+1;continue}
+    if(i+1<L.length&&L[i].includes('|')&&L[i+1].includes('|')&&SEP.test(L[i+1])){const rows=[mdCells(L[i])];let j=i+2;while(j<L.length&&L[j].includes('|')&&L[j].trim()){rows.push(mdCells(L[j]));j++}const r2=tidy(rows);if(r2.length)T.push({title:titleAbove(L,i),rows:r2});i=j;continue}
+    i++}
+  return T;
+}
+function cellVal(s){const t=String(s).trim();if(/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(t)&&!/^-?0\d/.test(t)&&t.replace(/[-,.]/g,'').length<16)return Number(t.replace(/,/g,''));return t}
+const wlen=s=>[...String(s)].reduce((n,c)=>n+(c.charCodeAt(0)>255?2:1),0);
+function safeName(s){return String(s||'').replace(/[\\/:*?"<>|\r\n\t]/g,'').trim().slice(0,40)||'AI像素總部'}
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function dlTables(text,base){
+  const T=findTables(text);if(!T.length){toast('這段回覆裡沒有找到表格');return}
+  const fn=safeName(base);let X=null;
+  try{X=await loadXLSX()}catch(e){}
+  try{
+    if(X){const wb=X.utils.book_new(),used=new Set();
+      T.forEach((tb,i)=>{const ws=X.utils.aoa_to_sheet(tb.rows.map(r=>r.map(cellVal)));const w=[];for(const r of tb.rows)r.forEach((v,j)=>{w[j]=Math.max(w[j]||6,Math.min(60,...String(v).split('\n').map(wlen))+2)});ws['!cols']=w.map(x=>({wch:x}));
+        let n=String(tb.title||'').replace(/[\[\]*?\/\\:]/g,'').trim().slice(0,28)||`表${i+1}`,m=n,k=2;while(used.has(m))m=n.slice(0,26)+'-'+(k++);used.add(m);X.utils.book_append_sheet(wb,ws,m)});
+      dlBlob(new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fn+'.xlsx');
+      toast(`已下載 ${fn}.xlsx（${T.length} 個表格）`)}
+    else{const csv='﻿'+T.map(tb=>tb.rows.map(csvLine).join('\r\n')).join('\r\n\r\n');dlBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),fn+'.csv');toast('Excel 工具載不進來，先下載成 CSV，Excel 一樣打得開')}
+  }catch(e){toast('這裡不能下載檔案，請用自己的瀏覽器開')}
+}
+
 /* ---------- rendering ---------- */
-const TABS=[['office','主辦公室'],['tasks','任務看板'],['decide','董事長決策'],['usage','財務與用量'],['log','工作日誌'],['projects','專案'],['memory','公司記憶'],['settings','設定']];
+const TABS=[['office','主辦公室'],['tasks','任務看板'],['decide','老闆決策'],['usage','財務與用量'],['log','工作日誌'],['projects','專案'],['memory','公司記憶'],['settings','設定']];
 let cur='office';
 function show(h){if(!TABS.some(x=>x[0]===h))h='office';cur=h;for(const [k] of TABS){$('#v-'+k).hidden=k!==h}renderTabs();renderView();}
 function renderTabs(){const n=S.decisions.filter(d=>d.status==='open').length;$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" data-act="tab" data-id="${k}" ${k===cur?'aria-current="page"':''}>${l}${k==='decide'&&n?`<span class="n">${n}</span>`:''}</button>`).join('')}
-function renderHeader(){const ch=p=>{const d=isDemo(p);return `<span class="chip ${d?'dim':''}"><span class="lat">${PROV[p].name}</span>${d?'示範':'已連線'}</span>`};$('#hchips').innerHTML=PIDS.map(ch).join('')+`<span class="chip y">今天 ${usd(todayCost())}</span>`}
+function renderHeader(){const ch=p=>{const d=isDemo(p);return `<span class="chip ${d?'dim':''}"><span class="lat">${PROV[p].name}</span>${homeUse(p)?'家裡電腦':homeOn()&&homeVia(p)!=='off'&&d?'示範＋家裡電腦':d?'示範':homeServes(p)&&!S.settings.forceDemo?'API＋家裡備援':'已連線'}</span>`};$('#hchips').innerHTML=PIDS.map(ch).join('')+`<span class="chip y">今天 ${usd(todayCost())}</span>`}
 function projName(id){const p=S.projects.find(x=>x.id===id);return p?p.name:'日常事務'}
 function renderRoster(){
   ensureA();
   const t=S.tasks.find(x=>x.status==='running'||x.status==='waiting');
-  $('#roster').innerHTML=S.staff.map(s=>{const g=A[s.id];const where=g.loc==='meet'?'會議室':g.loc==='boss'?'董事長室':s.room;return `<button class="mate" style="--c:${esc(s.color)}" data-act="pick" data-id="${esc(s.id)}"><canvas class="ava" data-l="${esc(s.look)}" width="12" height="12"></canvas><div style="flex:1;min-width:0"><div class="nm"><b>${esc(s.name)}</b><span class="st ${g.state}">${STN[g.state]}</span><span class="chip t ${isDemo(s.engine)?'dim':''}">${PROV[s.engine].name}${staffModel(s.id)&&/sonnet|opus/.test(staffModel(s.id))?' '+(staffModel(s.id).match(/sonnet|opus/)[0].replace(/^./,c=>c.toUpperCase())):''}${isDemo(s.engine)?' 示範':''}</span></div>
+  $('#roster').innerHTML=S.staff.map(s=>{const g=A[s.id];const where=g.loc==='meet'?'會議室':g.loc==='boss'?'老闆':s.room;return `<button class="mate" style="--c:${esc(s.color)}" data-act="pick" data-id="${esc(s.id)}"><canvas class="ava" data-l="${esc(s.look)}" width="12" height="12"></canvas><div style="flex:1;min-width:0"><div class="nm"><b>${esc(s.name)}</b><span class="st ${g.state}">${STN[g.state]}</span><span class="chip t ${isDemo(s.engine)?'dim':''}">${PROV[s.engine].name}${staffModel(s.id)&&/sonnet|opus/.test(staffModel(s.id))?' '+(staffModel(s.id).match(/sonnet|opus/)[0].replace(/^./,c=>c.toUpperCase())):''}${isDemo(s.engine)?' 示範':''}</span></div>
   <div class="kv">${esc(s.role.split('，')[0])} · ${esc(where)}</div><div class="kv">手上：<b>${esc(g.task||'沒有任務')}</b></div><div class="kv">最近活動：${g.last?fmtT(g.last):'還沒開工'}</div></div></button>`}).join('');
   for(const c of document.querySelectorAll('.ava')){const x=c.getContext('2d');x.fillStyle='#0b0a1d';x.fillRect(0,0,12,12);spr(x,c.dataset.l,1,2)}
   const q=S.tasks.filter(x=>x.status==='queued').length;$('#qline').textContent=t?`正在處理：${t.title}${q?`，後面還有 ${q} 件排隊`:''}`:(q?`${q} 件排隊中`:'');
   labelHQ();
 }
 function renderWho(){const w=$('#who'),v=w.value;w.innerHTML=S.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}（${esc(s.role.split('，')[0])}）</option>`).join('');if(v)w.value=v}
-function feedHTML(list){return list.length?list.map(e=>`<li style="--c:${esc(ag(e.a).color)}"><time>${hm(e.at)}</time><span><span class="who">${esc(nm(e.a))}</span> <span class="chip t ${e.kind==='失敗'?'r':e.kind==='待裁示'?'y':'dim'}">${esc(e.kind)}</span></span><span class="tx">${esc(e.text)}</span></li>`).join(''):'<li class="empty">還沒有紀錄。下一道指令吧。</li>'}
+function feedHTML(list){return list.length?list.map(e=>`<li style="--c:${esc(ag(e.a).color)}"><time>${hm(e.at)}</time><span><span class="who">${esc(nm(e.a))}</span> <span class="chip t ${e.kind==='失敗'||e.kind==='缺席'?'r':e.kind==='待裁示'||e.kind==='重試'||e.kind==='改用 API'||e.kind==='完成（有人缺席）'?'y':'dim'}">${esc(e.kind)}</span></span><span class="tx">${esc(e.text)}</span></li>`).join(''):'<li class="empty">還沒有紀錄。下一道指令吧。</li>'}
 function renderTicker(){$('#ticker').innerHTML=feedHTML(S.log.slice(0,6));labelHQ()}
-function renderLog(){const sel=$('#lf'),f=sel.value;sel.innerHTML='<option value="">全部</option>'+S.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'<option value="boss">董事長</option><option value="sys">系統</option>';sel.value=f;$('#loglist').innerHTML=feedHTML(S.log.filter(e=>!f||e.a===f).slice(0,300))}
+function renderLog(){const sel=$('#lf'),f=sel.value;sel.innerHTML='<option value="">全部</option>'+S.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'<option value="boss">老闆</option><option value="sys">系統</option>';sel.value=f;$('#loglist').innerHTML=feedHTML(S.log.filter(e=>!f||e.a===f).slice(0,300))}
 let tf='all';
 function taskCost(t){return t.steps.reduce((s,x)=>s+(x.cost||0),0)}
 function renderTasks(){
-  const F=[['all','全部'],['active','進行中'],['waiting','等你決定'],['done','完成'],['failed','失敗']];
+  const F=[['all','全部'],['active','進行中'],['waiting','等你決定'],['done','完成'],['partial','有人缺席'],['failed','失敗']];
   $('#tfilter').innerHTML=F.map(([k,l])=>`<button class="btn s ${tf===k?'y':''}" data-act="tf" data-id="${k}">${l}</button>`).join('');
-  const L=S.tasks.filter(t=>tf==='all'||(tf==='active'?(t.status==='running'||t.status==='queued'):t.status===tf));
-  $('#tlist').innerHTML=L.length?L.map(t=>`<div class="task"><div><div class="t">${esc(t.title)}</div><div class="m"><span class="chip t ${t.status==='done'?'':t.status==='failed'?'r':t.status==='waiting'?'y':'b'}">${TSN[t.status]}</span><span>${esc(modeName(t))}</span><span>${esc(projName(t.projectId))}</span><span>${fmtT(t.created)}</span><span>${usd(taskCost(t))}</span></div>${t.error?`<div class="sm" style="color:var(--bad)">${esc(t.error)}</div>`:''}</div><div class="b"><button class="btn s" data-act="open" data-id="${t.id}">查看</button>${t.status==='failed'?`<button class="btn s" data-act="retry" data-id="${t.id}">重試</button>`:''}${t.status==='running'||t.status==='waiting'?'':`<button class="btn s" data-act="delTask" data-id="${t.id}">刪除</button>`}</div></div>`).join(''):'<p class="empty">這裡還沒有任務。</p>';
+  const L=S.tasks.filter(t=>tf==='all'||(tf==='active'?(t.status==='running'||t.status==='queued'):tf==='done'?isDone(t):t.status===tf));
+  $('#tlist').innerHTML=L.length?L.map(t=>`<div class="task"><div><div class="t">${esc(t.title)}</div><div class="m"><span class="chip t ${t.status==='done'?'':t.status==='failed'?'r':t.status==='waiting'||t.status==='partial'?'y':'b'}">${TSN[t.status]||t.status}</span><span>${esc(modeName(t))}</span><span>${esc(projName(t.projectId))}</span><span>${fmtT(t.created)}</span><span>${usd(taskCost(t))}</span>${t.att?`<span>附件：${esc(t.att.name)}</span>`:''}</div>${t.error?`<div class="sm" style="color:var(--bad)">${esc(t.error)}</div>`:''}${t.status==='partial'&&t.absent?t.absent.map(x=>`<div class="sm" style="color:var(--bad)">${esc(nm(x.a))} 缺席：${esc(x.why)}</div>`).join(''):''}</div><div class="b"><button class="btn s" data-act="open" data-id="${t.id}">查看</button>${t.status==='failed'||t.status==='partial'?`<button class="btn s" data-act="retry" data-id="${t.id}">重試</button>`:''}${t.status==='running'||t.status==='waiting'?'':`<button class="btn s" data-act="delTask" data-id="${t.id}">刪除</button>`}</div></div>`).join(''):'<p class="empty">這裡還沒有任務。</p>';
 }
 function renderModal(){
   const t=S.tasks.find(x=>x.id===openId);if(!t){closeModal();return}
-  const body=t.steps.map(s=>{let txt=s.text;if(s.kind==='plan'&&t.plan)txt=t.plan.plan+'\n'+t.plan.steps.map((x,i)=>`${i+1}. ${nm(x.agent)}：${x.title}`).join('\n');return `<div class="bub" style="--c:${esc(ag(s.a).color)}"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t ${s.kind==='summary'?'y':s.kind==='review'?'':'b'}">${KIND[s.kind]}</span><span>${hm(s.at)}</span>${s.model?`<span>${esc(s.model)}</span>`:''}<span>${s.tin+s.tout} tokens · ${s.demo?'示範':usd(s.cost)}</span></div><div class="bt">${esc(txt)}</div></div>`}).join('');
-  $('#modal').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="chip ${t.status==='failed'?'r':t.status==='done'?'':'y'}">${TSN[t.status]}</span></div>
+  const body=t.steps.map(s=>{if(s.kind==='absent')return `<div class="bub" style="--c:var(--bad)"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t r">缺席</span><span>${hm(s.at)}</span></div><div class="bt" style="color:var(--bad)">${esc(s.text)}</div></div>`;let txt=s.text;if(s.kind==='plan'&&t.plan)txt=t.plan.plan+'\n'+t.plan.steps.map((x,i)=>stepLine(t,x,i)).join('\n')+(t.plan.brief?'\n\n附件重點：'+t.plan.brief:'');return `<div class="bub" style="--c:${esc(ag(s.a).color)}"><div class="bh"><b>${esc(nm(s.a))}</b><span class="chip t ${s.kind==='summary'?'y':s.kind==='review'?'':'b'}">${KIND[s.kind]}</span><span>${hm(s.at)}</span>${s.route==='home'?`<span class="chip t${s.why?' y':''}" title="${esc(s.why)}">${s.why?'改用家裡電腦':'家裡電腦'}</span>`:s.route==='api'?(s.why?`<span class="chip t y" title="${esc(s.why)}">改用 API</span>`:'<span class="chip t">API</span>'):''}${s.model?`<span>${esc(s.model)}</span>`:''}<span>${s.tin+s.tout} tokens · ${s.route==='home'&&!s.demo?(HACC[s.prov||'claude']||'帳號')+' 額度':s.demo?'示範':usd(s.cost)}</span></div>${s.why&&(s.route==='api'||s.route==='home')?`<div class="sm" style="color:var(--acc)">${esc(s.why)}，這一步改用${s.demo?'（示範）':''}${s.route==='home'?'家裡電腦':` ${PROV[s.prov||'claude']?PROV[s.prov||'claude'].name:''} API 金鑰`}。</div>`:''}<div class="bt">${esc(txt)}</div></div>`}).join('');
+  $('#modal').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="chip ${t.status==='failed'?'r':t.status==='done'?'':'y'}">${TSN[t.status]||t.status}</span></div>
   <p class="sm mut">${esc(modeName(t))} · ${esc(projName(t.projectId))} · ${fmtT(t.created)} · 共 ${usd(taskCost(t))}</p>
-  <div class="bub" style="--c:#ffb547"><div class="bh"><b>董事長</b><span>${hm(t.created)}</span></div><div class="bt">${esc(t.prompt)}</div></div>
+  <div class="bub" style="--c:#ffb547"><div class="bh"><b>老闆</b><span>${hm(t.created)}</span></div><div class="bt">${esc(t.prompt)}</div></div>
+  ${t.att?`<p class="sm mut">附件：${esc(t.att.name)} · ${esc(attDesc(t.att))}${t.mode==='auto'||t.mode==='meeting'?' · 只有總管讀全文':''}</p>`:''}
   ${t.meet?`${t.meet.ctx?`<div class="bub" style="--c:#ffb547"><div class="bh"><b>補充背景</b></div><div class="bt">${esc(t.meet.ctx)}</div></div>`:''}<p class="sm mut">與會者：${esc((t.meet.at||[]).map(nm).join('、'))} · ${+t.meet.rounds===3?'深入辯論（3 輪）':'快速會議（1 輪）'}</p>`:''}
   ${body||'<p class="empty">員工還在處理，請稍等。</p>'}
   ${t.error?`<p style="color:var(--bad)">${esc(t.error)}</p>`:''}
-  <div class="row" style="margin-top:12px">${t.result?'<button class="btn y" data-act="copyRes">複製最終結果</button>':''}<button class="btn" data-act="close">關閉</button></div>`;
+  <div class="row" style="margin-top:12px">${t.result?'<button class="btn y" data-act="copyRes">複製最終結果</button>':''}${t.result&&findTables(t.result).length?`<button class="btn" data-act="xlsx" data-id="${t.id}:r">最終結果下載成 Excel</button>`:''}<button class="btn" data-act="close">關閉</button></div>`;
 }
 function openModal(id){openId=id;renderModal();$('#ovl').hidden=false}
 function closeModal(){openId=null;$('#ovl').hidden=true}
@@ -646,6 +1121,7 @@ function openMeet(){
   <div class="flab"><b id="mtDLab">討論深度</b></div>
   <div class="seg" id="mtDepth" role="group" aria-labelledby="mtDLab"></div>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="mtRev"> 結論請品管審查</label>
+  ${att?`<p class="sm">附件「${esc(att.name)}」只有總管 ${esc(nm(S.settings.coordinator))} 會讀全文來做結論；與會者只看預覽（${att.kind==='doc'?'大綱和開頭一段':'欄位名稱和前 20 列'}），省費用。</p>`:''}
   <p class="sm mut" id="mtEst"></p>
   <div class="row" style="margin-top:12px"><button class="btn y" data-act="meetStart">開始開會</button><button class="btn" data-act="close">取消</button></div>`;
   $('#mtTopic').value=$('#cmd').value.trim();$('#mtRev').checked=$('#rev').checked;
@@ -663,7 +1139,7 @@ function refocus(box,id){const w=$(box),b=w&&w.querySelector&&w.querySelector(`[
 function startMeeting(){
   const v=$('#mtTopic').value.trim();if(!v){toast('先寫會議議題');$('#mtTopic').focus();return}
   const at=S.staff.map(s=>s.id).filter(id=>meetPick.has(id)).slice(0,6);if(at.length<2){toast('至少要選 2 位與會者');return}
-  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode:'meeting',assignee:null,projectId:$('#proj').value||'p0',review:$('#mtRev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:'',meet:{ctx:$('#mtCtx').value.trim().slice(0,4000),at,rounds:meetDepth===3?3:1}};
+  const t={id:uid(),title:v.split('\n')[0].slice(0,40),prompt:v.slice(0,8000),mode:'meeting',assignee:null,projectId:$('#proj').value||'p0',review:$('#mtRev').checked,status:'queued',created:Date.now(),updated:Date.now(),steps:[],result:'',att:takeAtt(),meet:{ctx:$('#mtCtx').value.trim().slice(0,4000),at,rounds:meetDepth===3?3:1}};
   S.tasks.unshift(t);if(S.tasks.length>300)S.tasks.length=300;S.cur=t.projectId;save();$('#cmd').value='';closeModal();
   log('boss','下達任務',`召開會議：${t.title}（${at.length} 人，${t.meet.rounds===3?'深入辯論':'快速會議'}）`,t.id);renderAll();pump();
 }
@@ -688,7 +1164,7 @@ function renderUsage(){
   $('#udays').innerHTML=days.map(([k,g,m,c])=>`<div class="urow"><span class="sm">${k}</span><div class="bar"><i style="width:${g/dm*100}%;background:var(--gpt)"></i><i style="width:${m/dm*100}%;background:var(--gem)"></i><i style="width:${c/dm*100}%;background:var(--cla)"></i></div><span class="sm">${usd(g+m+c)}</span></div>`).join('')+'<p class="sm mut"><span style="color:var(--gpt)">■</span> GPT　<span style="color:var(--gem)">■</span> Gemini　<span style="color:var(--cla)">■</span> Claude</p>';
 }
 function renderProjects(){
-  $('#plist').innerHTML=S.projects.map(p=>{const ts=S.tasks.filter(t=>t.projectId===p.id);const c=ts.reduce((s,t)=>s+taskCost(t),0);return `<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(p.name)}</h3>${S.cur===p.id?'<span class="chip y">目前專案</span>':''}</div>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="sm">任務 ${ts.length} 件，完成 ${ts.filter(t=>t.status==='done').length} 件，花費 ${usd(c)}</p>
+  $('#plist').innerHTML=S.projects.map(p=>{const ts=S.tasks.filter(t=>t.projectId===p.id);const c=ts.reduce((s,t)=>s+taskCost(t),0);return `<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(p.name)}</h3>${S.cur===p.id?'<span class="chip y">目前專案</span>':''}</div>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="sm">任務 ${ts.length} 件，完成 ${ts.filter(isDone).length} 件，花費 ${usd(c)}</p>
   ${ts.slice(0,5).map(t=>`<div class="sm" style="margin:4px 0"><button class="btn s" data-act="open" data-id="${t.id}">${esc(t.title)}</button> <span class="mut">${TSN[t.status]}</span></div>`).join('')}
   <div class="row" style="margin-top:10px">${S.cur===p.id?'':`<button class="btn s" data-act="curProj" data-id="${p.id}">設為目前專案</button>`}${p.id==='p0'?'':`<button class="btn s" data-act="delProj" data-id="${p.id}">刪除專案</button>`}</div></div>`}).join('');
 }
@@ -698,7 +1174,11 @@ function renderSettings(){
   const s=S.settings;
   for(const [id,a,ph] of [['kg','gpt','sk-...'],['km','gemini','AIza...'],['kc','claude','sk-ant-...']]){const el=$('#'+id);el.disabled=HOSTED;el.value='';el.placeholder=K[a]?'已儲存（不顯示內容）':ph}
   $('#kgs').textContent=K.gpt?'GPT 金鑰已存在這個瀏覽器。':'還沒有 GPT 金鑰。';$('#kms').textContent=K.gemini?'Gemini 金鑰已存在這個瀏覽器。':'還沒有 Gemini 金鑰。';$('#kcs').textContent=K.claude?'Claude 金鑰已存在這個瀏覽器。':'還沒有 Claude 金鑰。';
-  $('#sDemo').checked=!!s.forceDemo;$('#mg').value=s.models.gpt;$('#mm').value=s.models.gemini;$('#mc').value=s.models.claude;$('#mk').value=s.coordModel||'';coordNote();
+  {const h=K.home||{};$('#hOn').checked=!!s.homeOn;$('#hOn').disabled=HOSTED;for(const id of ['hu1','hu2','hp'])$('#'+id).disabled=HOSTED;$('#hu1').value=h.u1||'';$('#hu2').value=h.u2||'';$('#hp').value='';$('#hp').placeholder=h.pass?'已儲存（不顯示內容）':'貼上通行碼';$('#hDemo').value=s.homeDemo||'ok';
+   for(const p of PIDS){const el=$('#hv'+p);el.value=homeVia(p);el.disabled=HOSTED||!s.homeOn}
+   const vt=p=>{const v=homeVia(p),n=PROV[p].name;return v==='off'?`${n} 只用 API`:v==='home'?`${n} 先用家裡電腦，不行改用 API${K[p]?'':'（還沒填金鑰，家裡電腦不行時會缺席）'}`:K[p]?`${n} 先用 API，不行改用家裡電腦`:`${n} 沒填金鑰，直接用家裡電腦`};
+   $('#hs').textContent=HOSTED?'claude.ai 預覽裡不能連家裡電腦。':!s.homeOn?'目前關閉：三家都用 API 金鑰。':homeReady()?`目前打開（${homeCfg().urls.map(hostOf).join('、')}）：${PIDS.map(vt).join('；')}。`:'已打開，但還沒填位址或通行碼，先全部用 API 金鑰。'}
+  $('#sDemo').checked=!!s.forceDemo;{const df=s.demoFail||{};$('#sFail').innerHTML='<option value="">不模擬</option>'+S.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#sFail').value=st(df.id)?df.id:'';$('#sFailM').value=df.mode==='once'?'once':'always'}$('#mg').value=s.models.gpt;$('#mm').value=s.models.gemini;$('#mc').value=s.models.claude;$('#mk').value=s.coordModel||'';coordNote();
   $('#pgi').value=s.price.gpt.in;$('#pgo').value=s.price.gpt.out;$('#pmi').value=s.price.gemini.in;$('#pmo').value=s.price.gemini.out;$('#pci').value=s.price.claude.in;$('#pco').value=s.price.claude.out;$('#pki').value=s.price.coord.in;$('#pko').value=s.price.coord.out;
   $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型（留空就用這家在上面設定的模型）</label><input data-f="model" spellcheck="false" value="${esc(x.model||'')}" placeholder="${esc(S.settings.models[x.engine]||'')}"><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label></div>`).join('');
 }
@@ -721,8 +1201,16 @@ const ACT={
   meetStart:()=>startMeeting(),
   tf:id=>{tf=id;renderTasks()},
   open:id=>openModal(id),close:closeModal,
-  retry:id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t.status='queued';t.error='';t.steps=[];t.result='';t.plan=null;save();log('boss','重試',t.title,t.id);renderAll();renderTasks();pump()},
+  retry:id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t.status='queued';t.error='';t.absent=[];t.steps=[];t.result='';t.plan=null;save();log('boss','重試',t.title,t.id);renderAll();renderTasks();pump()},
   delTask:id=>{S.tasks=S.tasks.filter(x=>x.id!==id);save();renderTasks();labelHQ()},
+  attPick:()=>{$('#attFile').click()},
+  attDel:()=>{att=null;pvOpen=false;renderAtt();toast('已移除附件')},
+  pvTog:()=>{pvOpen=!pvOpen;renderAtt()},
+  pvSeg:i=>{const a=att;if(!a||!a.segs[+i])return;if(a.segs.length<=1){toast('至少要留一段。整份都不要的話，按「移除附件」');return}const sc=$('#pvBox')&&$('#pvBox').scrollTop;a.segs.splice(+i,1);a.edited++;attEdited();if($('#pvBox'))$('#pvBox').scrollTop=sc;toast('已刪掉，按「全部復原」可以拿回來')},
+  pvPara:id=>{const a=att;const [i,j]=String(id).split(':').map(Number);const s=a&&a.segs[i];if(!s)return;const P=paras(s.text);if(!P[j])return;P.splice(j,1);const sc=$('#pvBox')&&$('#pvBox').scrollTop;s.text=P.join('\n\n');a.edited++;attEdited();if($('#pvBox'))$('#pvBox').scrollTop=sc},
+  pvUndo:()=>{const a=att;if(!a)return;a.segs=JSON.parse(JSON.stringify(a.hfBack&&a._raw?a._raw:a._base));a.edited=0;attEdited();toast('已全部復原')},
+  pvHF:()=>{const a=att;if(!a||!a._raw)return;a.hfBack=!a.hfBack;a.segs=JSON.parse(JSON.stringify(a.hfBack?a._raw:a._base));a.edited=0;attEdited();toast(a.hfBack?'已放回頁首頁尾':'已再拿掉頁首頁尾')},
+  xlsx:id=>{const [tid,k]=String(id).split(':');const t=S.tasks.find(x=>x.id===tid);if(!t)return;const s=k==='r'?null:t.steps[+k];const text=k==='r'?t.result:(s&&s.text);dlTables(text,t.title+(s?'-'+nm(s.a):''))},
   copyRes:()=>{const t=S.tasks.find(x=>x.id===openId);if(!t)return;navigator.clipboard.writeText(t.result).then(()=>toast('已複製'),()=>toast('這裡不能複製，請長按文字選取'))},
   ok:id=>decide(id,true),no:id=>decide(id,false),
   addProj:()=>{const n=$('#pn').value.trim();if(!n){toast('先輸入專案名稱');return}const p={id:uid(),name:n.slice(0,40),desc:$('#pd').value.trim().slice(0,600),created:Date.now()};S.projects.push(p);S.cur=p.id;save();$('#pn').value='';$('#pd').value='';log('boss','新專案',p.name);renderProjects();renderProjSel();toast('已新增並設為目前專案')},
@@ -734,8 +1222,17 @@ const ACT={
   clearLog:()=>{S.log=[];save();renderLog();renderTicker()},
   resetUsage:()=>{S.usage=DEF().usage;S.override={};save();renderUsage();renderHeader();labelHQ()},
   saveKeys:()=>{if(HOSTED){toast('預覽裡不能存金鑰');return}const g=$('#kg').value.trim(),m=$('#km').value.trim(),c=$('#kc').value.trim();if(!g&&!m&&!c){toast('欄位是空的');return}if(g)K.gpt=g;if(m)K.gemini=m;if(c)K.claude=c;saveK();renderSettings();renderHeader();renderRoster();toast('金鑰已存在這個瀏覽器')},
-  clearKeys:()=>{K={};saveK();renderSettings();renderHeader();renderRoster();toast('金鑰已清除')},
-  test:async p=>{if(isDemo(p)){toast(`${PROV[p].name} 目前是示範模式`);return}toast(`正在測試 ${PROV[p].name}…`);try{const r=await rawCall(p,'你是連線測試。','請只回覆：連線成功',false);toast(`${PROV[p].name}：${r.text.slice(0,40)}`)}catch(e){toast(e.message)}},
+  saveHome:()=>{if(HOSTED){toast('預覽裡不能設定家裡電腦');return}const fix=v=>{v=String(v||'').trim().replace(/\/+$/,'');if(!v)return '';if(!/^https?:\/\//i.test(v))v='https://'+v;return v};const u1=fix($('#hu1').value),u2=fix($('#hu2').value),pw=$('#hp').value.trim();
+    for(const u of [u1,u2])if(u&&!/^https:\/\/[^\s/]+$/i.test(u)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(u)){toast('位址要像 https://my-pc.tail1234.ts.net（https 開頭，後面不要加路徑）');return}
+    const h=K.home||{};K.home={u1:u1||u2,u2:u1?u2:'',pass:pw||h.pass||''};HOME.skip={};HOME.url='';saveK();renderSettings();renderHeader();renderRoster();toast(K.home.pass?'家裡電腦設定已存在這個瀏覽器':'已存位址，還差通行碼')},
+  testHome:async()=>{if(HOSTED){toast('預覽裡連不到家裡電腦');return}const c=homeCfg();if(!c.urls.length||!c.pass){toast('先填位址和通行碼，再按儲存');return}
+    const ps=PIDS.filter(p=>homeVia(p)!=='off');if(!ps.length){toast('三家都設成「只用 API」，沒有要測的');return}
+    HOME.skip={};const out=$('#hTest');out.hidden=false;const lines=ps.map(p=>`${PROV[p].name}（${HCLI[p]}）：測試中…`);out.textContent=lines.join('\n');toast('正在請家裡電腦回答，第一次可能要十幾秒…');
+    for(const [i,p] of ps.entries()){try{const r=await homeCall(p,'你是連線測試。','請只回覆：連線成功',S.settings.models[p],false);lines[i]=`${PROV[p].name}（${HCLI[p]}）：成功，${r.host} 回答「${r.text.slice(0,30)}」`}catch(e){lines[i]=`${PROV[p].name}（${HCLI[p]}）：${e.message}`}out.textContent=lines.join('\n')}
+    HOME.said={};HOME.skip={};toast('家裡電腦測試完成，結果在設定頁')},
+  clearHome:()=>{delete K.home;HOME.skip={};HOME.url='';saveK();renderSettings();renderHeader();renderRoster();toast('家裡電腦設定已清除')},
+  clearKeys:()=>{const h=K.home;K={};if(h)K.home=h;saveK();renderSettings();renderHeader();renderRoster();toast('金鑰已清除')},
+  test:async p=>{if(!K[p]&&homeServes(p)){toast(`還沒有 ${PROV[p].name} 金鑰。要測家裡電腦，請按「測試家裡電腦」`);return}if(isDemo(p)){toast(`${PROV[p].name} 目前是示範模式`);return}toast(`正在測試 ${PROV[p].name}…`);try{const r=await rawCall(p,'你是連線測試。','請只回覆：連線成功',false,null,(n,max,w,e)=>toast(`${PROV[p].name} 暫時忙碌（${e.status||'連線'}），${Math.round(w/1000)} 秒後自動重試（${n}/${max}）`));toast(`${PROV[p].name}：${r.text.slice(0,40)}`)}catch(e){toast(e.message)}},
   models:async p=>{
     if(HOSTED){toast('預覽裡連不到外部 API，請用檔案版');return}
     if(!K[p]){toast(`先儲存 ${PROV[p].name} 的金鑰`);return}
@@ -764,13 +1261,20 @@ const ACT={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();const f=ACT[b.dataset.act];if(f)f(b.dataset.id);return}if(e.target.id==='ovl')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ovl').hidden)closeModal();if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&document.activeElement.id==='cmd')newTask('one')});
 $('#lf').addEventListener('change',()=>renderLog());
+$('#attFile').addEventListener('change',e=>readAtt(e.target.files&&e.target.files[0]));
+$('#who').addEventListener('change',()=>renderAtt());
 $('#proj').addEventListener('change',e=>{S.cur=e.target.value;save()});
 $('#sApprove').addEventListener('change',e=>{S.settings.approvePlan=e.target.checked;save()});
 $('#sBudget').addEventListener('change',e=>{S.settings.budget=Math.max(0,+e.target.value||0);save();renderHeader();labelHQ()});
 $('#sCoord').addEventListener('change',e=>{S.settings.coordinator=e.target.value;save()});
 $('#mk').addEventListener('input',coordNote);
 $('#sRounds').addEventListener('change',e=>{S.settings.rounds=+e.target.value;save()});
+const setFail=()=>{S.settings.demoFail={id:$('#sFail').value,mode:$('#sFailM').value==='once'?'once':'always'};save();if($('#sFail').value)toast(`示範模式下，${nm($('#sFail').value)} 會${$('#sFailM').value==='once'?'忙碌一次後恢復':'一直忙碌'}`)};
+$('#sFail').addEventListener('change',setFail);$('#sFailM').addEventListener('change',setFail);
 $('#sDemo').addEventListener('change',e=>{S.settings.forceDemo=e.target.checked;save();renderHeader();renderRoster()});
+$('#hOn').addEventListener('change',e=>{S.settings.homeOn=e.target.checked;HOME.skip={};save();renderSettings();renderHeader();renderRoster();if(e.target.checked&&!homeReady())toast('記得填家裡電腦的位址和通行碼，再按儲存')});
+$('#hDemo').addEventListener('change',e=>{S.settings.homeDemo=e.target.value;save()});
+for(const el of document.querySelectorAll('[data-hv]'))el.addEventListener('change',e=>{const p=e.target.dataset.hv;S.settings.homeVia=Object.assign({},S.settings.homeVia,{[p]:e.target.value});HOME.skip[p]=0;save();renderSettings();renderHeader();renderRoster()});
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 function recover(){
@@ -781,7 +1285,7 @@ function recover(){
 recover();
 if(HOSTED){$('#hostNote').hidden=false;$('#hostNote2').hidden=false;$('#dlBtn').hidden=true}
 buildHQ();
-if(!S.log.length)log('sys','開張','辦公室開張了。七位員工已經就位，等董事長下指令。');
+if(!S.log.length)log('sys','開張','辦公室開張了。七位員工已經就位，等老闆下指令。');
 renderHeader();renderWho();show(location.hash.slice(1)||'office');
 requestAnimationFrame(tick);
 pump();
