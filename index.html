@@ -145,7 +145,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 </head>
 <body>
 <header><div class="hd">
-  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1140</small></h1>
+  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1243</small></h1>
   <div class="chips" id="hchips"></div>
 </div></header>
 <nav><div class="tabs" id="tabs"></div></nav>
@@ -491,25 +491,35 @@ function demo0(sid,kind,task){
   return `（示範回覆，${PROV[engOf(sid)].name} 還沒接上金鑰）\n我是 ${n}，收到任務「${t}」。\n\n1. 先釐清目標和成功的樣子\n2. 列出兩三個可行做法，比較成本\n3. 挑一個先試做，約好檢查點\n\n到「設定」填入金鑰後，我就會用真正的 ${PROV[engOf(sid)].name} 回答你。`;
 }
 const RETRY=[2000,5000,10000],RETRY_DEMO=[600,1000,1500];
+/* search calls: wait as long as the provider asks (Retry-After / RetryInfo, at most 30 s); otherwise 10 s, then 20 s */
+const SEARCH_RETRY=[10000,20000];
+const NOWEB='【這一步的網路搜尋失敗了，你現在手上沒有任何網路資料】\n不可以說你上網查過、搜尋過或看過網路資料，就算題目要你上網查也一樣。\n需要即時或未來的資料（例如天氣預報、價格、新聞、比分、最新數字）時，不可以給任何沒有來源的數字、日期或細節，只能說「這次沒查到網路資料」，再說明老闆可以怎麼做（例如稍後再請查查查一次，或到哪個官方網站看）。\n不需要即時資料的部分（常識、做法、建議）可以照常回答。';
+const noWebSys=sys=>String(sys).split('\n').filter(l=>!l.startsWith('你可以上網搜尋')).join('\n')+'\n\n'+NOWEB;
 const TRANSIENT=[429,500,502,503,504,529];
 const CO={gpt:'OpenAI',gemini:'Google',claude:'Anthropic'};
-async function retrying(fn,onRetry,delays){
+async function retrying(fn,onRetry,delays,useWait){
   for(let i=0;;i++){
     try{return await fn()}
     catch(e){
       if(!e.transient||i>=delays.length){e.tries=i;if(i)e.message+=`（已自動重試 ${i} 次仍失敗）`;throw e}
-      const w=Math.max(delays[i],Math.min(30000,e.wait||0));
+      const w=useWait&&e.wait>0?Math.min(30000,Math.max(1000,e.wait)):Math.max(delays[i],Math.min(30000,e.wait||0));
       if(onRetry)try{onRetry(i+1,delays.length,w,e)}catch(x){}
       await sleep(w);
     }
   }
 }
+/* the provider's own error words (status + message), cut to ~200 chars, so the boss can tell quota / project / rate problems apart */
+function rawErr(r,j){const e=j&&(j.error||j)||{};const code=e.status||e.type||e.code||'';const msg=String(e.message||r.statusText||'').replace(/\s+/g,' ').trim();return(`${r.status}${code?' '+code:''}${msg?'：'+msg:''}`).slice(0,200)}
+function waitOf(r,j){let ms=0;const ra=r.headers&&r.headers.get&&r.headers.get('retry-after');if(ra){const n=+ra;ms=n>0?n*1000:(Date.parse(ra)-Date.now())||0}
+  if(!(ms>0)){const d=((j&&j.error&&j.error.details)||[]).find(x=>x&&/RetryInfo/.test(x['@type']||''));const m=d&&String(d.retryDelay||'').match(/^([\d.]+)s$/);if(m)ms=Math.ceil(+m[1]*1000)}
+  return ms>0?ms:0}
 function errWhy(e,p){const c=CO[p]||'',st0=e&&e.status;const n=e&&e.tries?`，重試 ${e.tries} 次仍失敗`:'';
   if(st0===503||st0===529)return `${c} 伺服器忙碌${n}`;
   if(st0===429)return `${c} 用量額度不足或呼叫太頻繁${n}`;
   if(st0===500||st0===502||st0===504)return `${c} 伺服器出錯（${st0}）${n}`;
   if(e&&e.net)return `連不上 ${c}${n}`;
   return String(e&&e.message||'未知錯誤').slice(0,160)}
+function errFull(e,p){const w=errWhy(e,p);return e&&e.raw&&TRANSIENT.includes(e.status)?`${w}。原始訊息：${e.raw}`:w}
 const claudeH=()=>({'x-api-key':K.claude,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'});
 function rawCall(p,system,user,json,model,onRetry){return retrying(()=>rawOnce(p,system,user,json,model),onRetry,RETRY)}
 async function rawOnce(p,system,user,json,model){
@@ -520,7 +530,7 @@ async function rawOnce(p,system,user,json,model){
     else r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.replace(/^models\//,''))}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.gemini},body:JSON.stringify(Object.assign({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]},json?{generationConfig:{responseMimeType:'application/json'}}:{}))});
   }catch(e){const x=new Error(`連不到 ${PROV[p].name} 的 API。如果你是在 claude.ai 裡開這個頁面，外部連線會被擋住，請改用檔案版開啟；不然請檢查網路。`);x.net=true;x.transient=true;throw x}
   try{j=await r.json()}catch(e){}
-  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 回傳錯誤（${r.status}）：${msg}`+(r.status===404?'。請到「設定」按「載入可用模型」換一個模型。':''));x.status=r.status;x.transient=TRANSIENT.includes(r.status);const ra=+(r.headers&&r.headers.get&&r.headers.get('retry-after'));if(ra>0)x.wait=ra*1000;throw x}
+  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 回傳錯誤（${r.status}）：${msg}`+(r.status===404?'。請到「設定」按「載入可用模型」換一個模型。':''));x.status=r.status;x.raw=rawErr(r,j);x.transient=TRANSIENT.includes(r.status);const wt=waitOf(r,j);if(wt)x.wait=wt;throw x}
   let text,tin,tout;
   if(p==='gpt'){text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';const u=j.usage||{};tin=u.prompt_tokens||est(system+user);tout=u.completion_tokens||est(text)}
   else if(p==='claude'){text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text||'').join('');if(!text&&j.stop_reason==='refusal')throw new Error('Claude 婉拒了這個請求，可以換個說法再試');const u=j.usage||{};tin=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0)||est(system+user);tout=u.output_tokens||est(text)}
@@ -541,7 +551,7 @@ async function apiPost(p,url,headers,body){
   try{r=await fetch(url,{method:'POST',headers:Object.assign({'content-type':'application/json'},headers),body:JSON.stringify(body)})}
   catch(e){const x=new Error(`連不到 ${PROV[p].name} 的 API`);x.net=true;x.transient=true;throw x}
   try{j=await r.json()}catch(e){}
-  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 搜尋回傳錯誤（${r.status}）：${msg}`);x.status=r.status;x.transient=TRANSIENT.includes(r.status);throw x}
+  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 搜尋回傳錯誤（${r.status}）：${msg}`);x.status=r.status;x.raw=rawErr(r,j);x.transient=TRANSIENT.includes(r.status);const wt=waitOf(r,j);if(wt)x.wait=wt;throw x}
   return j||{};
 }
 async function searchOnce(p,system,user,model){
@@ -580,7 +590,7 @@ async function callModel(sid,system,user,kind,task,coord){
   const cm=coord?coordModelFor(sid):null,sm=cm?null:staffModel(sid);
   const p=engOf(sid),demoM=!!S.settings.forceDemo,nmP=PROV[p].name;
   const wantWeb=webOn(sid)&&kind!=='plan'&&kind!=='align';
-  const onRetry=(n,max,w,e)=>{const why=e.status?`${e.status} ${e.status===503||e.status===529?'伺服器忙碌':'錯誤'}`:'連線失敗';if(A[sid])setA(sid,A[sid].state,`重試中（第 ${n}/${max} 次）`);log(sid,'重試',`${nmP} ${why}，${Math.round(w/1000)||1} 秒後自動重試（第 ${n}/${max} 次）`,task&&task.id)};
+  const onRetry=(n,max,w,e)=>{const why=(e.status?`${e.status} ${e.status===503||e.status===529?'伺服器忙碌':'錯誤'}`:'連線失敗')+(e.raw?`（${e.raw}）`:'');if(A[sid])setA(sid,A[sid].state,`重試中（第 ${n}/${max} 次）`);log(sid,'重試',`${nmP} ${why}，${Math.round(w/1000)||1} 秒後自動重試（第 ${n}/${max} 次）`,task&&task.id)};
   /* API side: demo (with the demo failure switch) or the real API with retries */
   const viaApi=async()=>{
     await gate(task);
@@ -594,11 +604,11 @@ async function callModel(sid,system,user,kind,task,coord){
     const pr=cm?S.settings.price.coord:sm?staffPrice(sid):null;
     if(wantWeb){
       if(A[sid])setA(sid,A[sid].state,'上網查資料…');
-      try{const r=await retrying(()=>searchOnce(p,system,user,cm||sm),onRetry,[2000]);
+      try{const r=await retrying(()=>searchOnce(p,system,user,cm||sm),onRetry,SEARCH_RETRY,true);
         const fee=(r.webN||0)*(WEBFEE[p]||0);r.text=r.text+srcBlock(r.sources);
         return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,pr,fee),demo:false,webFee:fee});}
-      catch(e){if(e&&e.fatal)throw e;const why=errWhy(e,p);log(sid,'沒查到',`${nmP} 網路搜尋失敗（${why}），改成不上網回答`,task&&task.id);
-        const r=await rawCall(p,system,user,false,cm||sm,onRetry);r.text='（這次沒查到網路資料，以下是沒上網的回答）\n'+r.text;r.webMiss=why;
+      catch(e){if(e&&e.fatal)throw e;const why=errFull(e,p);log(sid,'沒查到',`${nmP} 網路搜尋失敗（${why}），改成不上網回答`,task&&task.id);
+        const r=await rawCall(p,noWebSys(system),user,false,cm||sm,onRetry);r.text='（這次沒查到網路資料，以下是沒上網的回答）\n'+r.text;r.webMiss=why;
         return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,pr),demo:false});}
     }
     const r=await rawCall(p,system,user,kind==='plan'||kind==='align',cm||sm,onRetry);
@@ -625,7 +635,7 @@ async function callModel(sid,system,user,kind,task,coord){
     try{const r=await(side==='home'?viaHome():viaApi());r.route=side;if(first&&!first.nokey)r.fbWhy=first.message;if(side==='home'&&wantWeb)r.webSkip=true;return r}
     catch(e){
       if(e&&e.fatal)throw e;
-      const why=side==='api'?errWhy(e,p):e.message;
+      const why=side==='api'?errFull(e,p):e.message;
       if(!first){first=Object.assign(new Error(why),{nokey:false,home:e.home});
         if(side==='api'&&!homeServes(p)&&!demoM)throw e;
         if(!(sides[1]==='api'&&!hasApi))homeNotice(sid,p,`${nmP}：${why}，這次改用 ${label[sides[1]]}`,task);continue}
@@ -793,7 +803,7 @@ async function work(a,t,kind,user,loc,label){
 }
 function absent(a,t,e,where){
   if(e&&e.fatal)throw e;
-  const why=errWhy(e,engOf(a)),msg=`${nm(a)} 缺席：${why}`;
+  const why=errFull(e,engOf(a)),msg=`${nm(a)} 缺席：${why}`;
   (t.absent||(t.absent=[])).push({a,why,where:where||''});
   addStep(t,a,'absent',msg+(where?`（${where}）`:''));log(a,'缺席',msg,t.id);
   if(A[a])setA(a,'error','缺席');return msg;
