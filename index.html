@@ -145,7 +145,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 </head>
 <body>
 <header><div class="hd">
-  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1334</small></h1>
+  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1353</small></h1>
   <div class="chips" id="hchips"></div>
 </div></header>
 <nav><div class="tabs" id="tabs"></div></nav>
@@ -193,6 +193,9 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
     <label class="chk"><input type="checkbox" id="sApprove"> 總管分派前，先把計畫交給我核准</label>
     <label for="sBudget">每日費用上限（美元，0 代表不設限）</label>
     <input id="sBudget" type="number" min="0" step="0.1" inputmode="decimal">
+    <p class="sm mut" id="sBudgetNt"></p>
+    <label for="sFx">美元兌台幣匯率（只用來顯示台幣金額，預設 31.6）</label>
+    <input id="sFx" type="number" min="1" step="0.01" inputmode="decimal">
     <label for="sCoord">總管由誰擔任</label>
     <select id="sCoord"></select>
     <label for="sRounds">會議討論輪數</label>
@@ -311,6 +314,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
       <div><label for="pki">總管模型輸入單價</label><input id="pki" type="number" step="0.01" min="0" inputmode="decimal"></div>
       <div><label for="pko">總管模型輸出單價</label><input id="pko" type="number" step="0.01" min="0" inputmode="decimal"></div>
     </div>
+    <p class="sm mut" id="pNt"></p>
     <p class="sm mut">按「載入可用模型」會用你的金鑰向 OpenAI、Google 或 Anthropic 查詢你能用的模型，選好後按下面的「儲存設定」。Claude 的預設單價是 Anthropic 官方價（Haiku 5.5 在單次輸入超過 10 萬 token 時會變貴）；其他的請對照官方價格表改成你用的模型。</p>
   </div>
   <div class="panel" id="staffEdit">
@@ -349,7 +353,13 @@ const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.
 const fmtT=t=>{const d=new Date(t);return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const usd=n=>'US$'+(+n||0).toFixed((+n||0)>=1?2:4);
+/* money: every US$ amount also shows NT$ at the rate set in 老闆決策 (S.settings.fx, default 31.6) */
+const FX_DEF=31.6;
+const fxRate=()=>{const r=+(typeof S==='object'&&S&&S.settings&&S.settings.fx);return r>0?r:FX_DEF};
+const ntd=n=>{const v=(+n||0)*fxRate();return v<0.01?'不到 NT$0.01':'NT$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+const ntx=n=>{const t=ntd(n);return t.startsWith('不到')?t:'約 '+t};
+const usd=n=>'US$'+(+n||0).toFixed((+n||0)>=1?2:4)+((+n||0)>0?`（${ntx(n)}）`:'');
+const withNT=t=>String(t).replace(/US\$(\d+(?:\.\d+)?)(?![\d.]|（)/g,(m,a)=>+a>0?`${m}（${ntx(+a)}）`:m);
 const cut=(s,n=6000)=>{s=String(s||'');return s.length>n?s.slice(0,n)+'…（以下省略）':s};
 const est=s=>Math.ceil(String(s||'').length*0.9);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -364,16 +374,16 @@ const SKEY='aipo_data_v1',KKEY='aipo_keys_v1';
 const DSTAFF=()=>[
  {id:'gpt',name:'GPT',engine:'gpt',role:'技術長，只負責提出技術方案、比較各種做法的取捨，不寫程式',color:'#35d0b0',look:'gpt',room:'技術長',meet:true},
  {id:'gemini',name:'Gemini',engine:'gemini',role:'分析判斷長，負責分析資料、整理觀點和找出盲點',color:'#8aa3ff',look:'gemini',room:'分析判斷長',meet:true},
- {id:'claude',name:'Claude',engine:'claude',role:'總策略長，負責整體策略、總管分工和整合結論',color:'#f0956a',look:'cl',room:'總策略長',meet:true},
+ {id:'claude',name:'Claude',engine:'claude',role:'總策略長，負責整體策略、總管分工和整合結論',color:'#f0956a',look:'cl',room:'總策略長',meet:true,web:true},
  {id:'cha',name:'查查',engine:'gemini',role:'研究員，只負責蒐集資料，例如搜尋、市場和競品資料',color:'#ff9f6b',look:'r1',room:'研究室',meet:true,web:true},
  {id:'ma',name:'碼農',engine:'claude',model:'claude-sonnet-5-5',pin:2,pout:10,role:'工程師，負責照技術長的方案寫程式、做雛形',color:'#ffd23f',look:'r2',room:'工程室',meet:false},
- {id:'jian',name:'檢驗',engine:'gpt',role:'品管，負責審查成果、找出錯誤和風險',color:'#7be07b',look:'r3',room:'品管室',meet:true},
+ {id:'jian',name:'檢驗',engine:'gpt',role:'品管，負責審查成果、找出錯誤和風險',color:'#7be07b',look:'r3',room:'品管室',meet:true,web:true},
  {id:'xie',name:'文案創作',engine:'claude',role:'文案，負責寫文章、簡報和對外文字',color:'#ff7bc4',look:'r4',room:'文案室',meet:true}];
 /* roster v4: old default names and titles, used to move saved data to the new roster */
 const OLDNM={cha:'小查',ma:'阿碼',jian:'小檢',xie:'阿寫'};
 const OLDTT={gpt:'技術長',gemini:'研究長',claude:'策略長',cha:'研究員',ma:'工程師',jian:'品管',xie:'文案'};
 const DEF=()=>({projects:[{id:'p0',name:'日常事務',desc:'',created:Date.now()}],tasks:[],log:[],usage:{gpt:{in:0,out:0,cost:0,calls:0},gemini:{in:0,out:0,cost:0,calls:0},claude:{in:0,out:0,cost:0,calls:0},daily:{},staff:{}},memory:[],memPending:[],decisions:[],override:{},cur:'p0',mv:6,staff:DSTAFF(),
-settings:{models:{gpt:'gpt-4.1-mini',gemini:'gemini-3.5-flash-lite',claude:'claude-haiku-5-5'},coordModel:'claude-sonnet-5-5',price:{gpt:{in:0.4,out:1.6},gemini:{in:0.3,out:2.5},claude:{in:0.1,out:0.5},coord:{in:2,out:10}},roles:{},coordinator:'claude',approvePlan:false,budget:1,rounds:2,forceDemo:false,demoFail:{id:'',mode:'always'},homeOn:false,homeDemo:'ok',homeVia:{claude:'home',gpt:'home',gemini:'api'}}});
+settings:{fx:31.6,models:{gpt:'gpt-4.1-mini',gemini:'gemini-3.5-flash-lite',claude:'claude-haiku-5-5'},coordModel:'claude-sonnet-5-5',price:{gpt:{in:0.4,out:1.6},gemini:{in:0.3,out:2.5},claude:{in:0.1,out:0.5},coord:{in:2,out:10}},roles:{},coordinator:'claude',approvePlan:false,budget:1,rounds:2,forceDemo:false,demoFail:{id:'',mode:'always'},homeOn:false,homeDemo:'ok',homeVia:{claude:'home',gpt:'home',gemini:'api'}}});
 let S,K={};
 function load(){
   try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){S=null}
@@ -385,6 +395,7 @@ function load(){
     for(const k in d.settings)if(S.settings[k]===undefined)S.settings[k]=d.settings[k];
     for(const k of ['models','price','homeVia'])for(const a in d.settings[k])if(S.settings[k][a]===undefined)S.settings[k][a]=d.settings[k][a];
     for(const a of PIDS)if(!S.usage[a])S.usage[a]=d.usage[a];
+    if(!(+S.settings.fx>0))S.settings.fx=FX_DEF;
     if(!S.usage.daily)S.usage.daily={};if(!S.usage.staff)S.usage.staff={};
     if(!S.projects.length)S.projects=d.projects;
     if(/^(models\/)?gemini-2\.5-flash$/.test(String(S.settings.models.gemini).trim()))S.settings.models.gemini=d.settings.models.gemini;
@@ -397,7 +408,8 @@ function load(){
     if(oldMv<4){const nd=DSTAFF();for(const n of nd){const x=S.staff.find(y=>y.id===n.id);if(!x)continue;if(OLDNM[n.id]&&x.name===OLDNM[n.id])x.name=n.name;const t0=String(x.role||'').split('，')[0].trim();if(!x.role||t0===OLDTT[n.id]||t0===n.role.split('，')[0])x.role=n.role;if(n.id==='xie'&&x.engine==='gpt'&&!x.model)x.engine='claude';if(n.id==='jian'&&x.engine==='gemini'&&!x.model)x.engine='gpt';x.meet=n.meet}S.mv=4}
     if(oldMv<5){const OLDRM={gpt:'GPT 辦公室',gemini:'Gemini 辦公室',claude:'Claude 辦公室'};for(const n of DSTAFF()){const x=S.staff.find(y=>y.id===n.id);if(!x)continue;if(OLDRM[n.id]&&(!x.room||x.room===OLDRM[n.id]))x.room=n.room;if(n.id==='gemini'){const r0=String(x.role||'');if(!r0)x.role=n.role;else if(/^分析判斷(?!長)/.test(r0))x.role='分析判斷長'+r0.slice(4)}}S.mv=5}
     if(oldMv<6){S.mv=6}
-    for(const x of S.staff)if(typeof x.web!=='boolean')x.web=x.id==='cha';
+    for(const x of S.staff)if(typeof x.web!=='boolean')x.web=['cha','jian','claude'].includes(x.id);
+    if(!S.webDef2){for(const x of S.staff)if(x.id==='jian'||x.id==='claude')x.web=true;S.webDef2=1}
     if(!Array.isArray(S.memPending))S.memPending=[];
     if(!S.staff.some(x=>x.id===S.settings.coordinator))S.settings.coordinator='claude';
   }
@@ -544,8 +556,8 @@ async function rawOnce(p,system,user,json,model){
 const webOn=sid=>!!(st(sid)||{}).web;
 const WEBFEE={gpt:0.01,claude:0.01,gemini:0};
 const WEBNOTE={gemini:'用 Google 搜尋。Gemini 3 以後的模型每月前 5000 次搜尋免費（所有 Gemini 員工共用），超過後每 1000 次約 US$14。',
-  gpt:'用 OpenAI 的網路搜尋，會另外花錢：每次搜尋約 US$0.01（每 1000 次約 US$10），每次還會多算約 8000 個輸入 token。',
-  claude:'用 Anthropic 的網路搜尋，會另外花錢：每次搜尋約 US$0.01（每 1000 次約 US$10），查到的內容也算輸入 token。'};
+  gpt:'用 OpenAI 的網路搜尋，會另外花錢：每次搜尋約 US$0.01，每 1000 次約 US$10；每次還會多算約 8000 個輸入 token。',
+  claude:'用 Anthropic 的網路搜尋，會另外花錢：每次搜尋約 US$0.01，每 1000 次約 US$10；查到的內容也算輸入 token。'};
 const hostName=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 function addSrc(L,u,t){u=String(u||'').trim();if(!/^https?:\/\//i.test(u)||L.some(x=>x.u===u))return;L.push({u:u.slice(0,600),t:String(t||hostName(u)||'來源').replace(/\s+/g,' ').trim().slice(0,120)})}
 async function apiPost(p,url,headers,body){
@@ -1265,7 +1277,7 @@ function renderDecide(){
   $('#dopen').innerHTML=pl.map(t=>`<div class="dec"><span class="chip y">總管有問題</span> <span class="sm mut">${fmtT(t.updated)}</span><div class="bt">${esc(t.title)}（${esc(modeName(t))}）\n${(t.questions||[]).map((q,i)=>`${i+1}. ${esc(q)}`).join('\n')}</div><div class="row"><button class="btn y" data-act="open" data-id="${t.id}">回答問題</button></div></div>`).join('')+(op.length||pl.length?'':'<p class="empty">目前沒有等你決定的事。</p>')+(op.length?op.map(d=>`<div class="dec"><span class="chip y">${d.type==='budget'?'預算':'分派計畫'}</span> <span class="sm mut">${fmtT(d.at)}</span><div class="bt">${esc(d.text)}</div><div class="row"><button class="btn y" data-act="ok" data-id="${d.id}">核准</button><button class="btn" data-act="no" data-id="${d.id}">否決</button><button class="btn s" data-act="open" data-id="${d.taskId}">看任務</button></div></div>`).join(''):'');
   const hi=S.decisions.filter(d=>d.status!=='open').slice(0,30);
   $('#dhist').innerHTML=hi.length?hi.map(d=>`<div class="task"><div><div class="bt sm">${esc(d.text)}</div><div class="m"><span>${fmtT(d.at)}</span></div></div><div class="b"><span class="chip ${d.status==='ok'?'':d.status==='no'?'r':'dim'}">${d.status==='ok'?'核准':d.status==='no'?'否決':'已失效'}</span></div></div>`).join(''):'<p class="empty">還沒有決策紀錄。</p>';
-  const s=S.settings;$('#sApprove').checked=!!s.approvePlan;$('#sBudget').value=s.budget;
+  const s=S.settings;$('#sApprove').checked=!!s.approvePlan;$('#sBudget').value=s.budget;$('#sFx').value=fxRate();budgetNt();
   $('#sCoord').innerHTML=S.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#sCoord').value=s.coordinator;$('#sRounds').value=String(Math.min(3,s.rounds));
 }
 function renderUsage(){
@@ -1296,7 +1308,7 @@ function renderSettings(){
    const vt=p=>{const v=homeVia(p),n=PROV[p].name;return v==='off'?`${n} 只用 API`:v==='home'?`${n} 先用家裡電腦，不行改用 API${K[p]?'':'（還沒填金鑰，家裡電腦不行時會缺席）'}`:K[p]?`${n} 先用 API，不行改用家裡電腦`:`${n} 沒填金鑰，直接用家裡電腦`};
    $('#hs').textContent=HOSTED?'claude.ai 預覽裡不能連家裡電腦。':!s.homeOn?'目前關閉：三家都用 API 金鑰。':homeReady()?`目前打開（${homeCfg().urls.map(hostOf).join('、')}）：${PIDS.map(vt).join('；')}。`:'已打開，但還沒填位址或通行碼，先全部用 API 金鑰。'}
   $('#sDemo').checked=!!s.forceDemo;{const df=s.demoFail||{};$('#sFail').innerHTML='<option value="">不模擬</option>'+S.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#sFail').value=st(df.id)?df.id:'';$('#sFailM').value=df.mode==='once'?'once':'always'}$('#mg').value=s.models.gpt;$('#mm').value=s.models.gemini;$('#mc').value=s.models.claude;$('#mk').value=s.coordModel||'';coordNote();
-  $('#pgi').value=s.price.gpt.in;$('#pgo').value=s.price.gpt.out;$('#pmi').value=s.price.gemini.in;$('#pmo').value=s.price.gemini.out;$('#pci').value=s.price.claude.in;$('#pco').value=s.price.claude.out;$('#pki').value=s.price.coord.in;$('#pko').value=s.price.coord.out;
+  $('#pgi').value=s.price.gpt.in;$('#pgo').value=s.price.gpt.out;$('#pmi').value=s.price.gemini.in;$('#pmo').value=s.price.gemini.out;$('#pci').value=s.price.claude.in;$('#pco').value=s.price.claude.out;$('#pki').value=s.price.coord.in;$('#pko').value=s.price.coord.out;priceNt();
   $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型</label><select data-f="msel" aria-label="${esc(x.name)} 的專屬模型">${modelOpts(x.engine,x.model||'')}</select><input data-f="model" spellcheck="false" maxlength="80" value="${esc(x.model||'')}" placeholder="輸入模型名稱" aria-label="${esc(x.name)} 的專屬模型名稱" style="margin-top:6px" ${mselVal(x.engine,x.model||'')==='__custom'?'':'hidden'}><p class="sm mut" data-mh>${modelHint(x.engine)}</p><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label><label class="chk"><input type="checkbox" data-f="web" ${x.web?'checked':''}> 網路搜尋（發言前先上網查，回答附來源）</label><p class="sm mut wnote" data-wn>${webNoteText(x.engine)}</p></div>`).join('');
 }
 /* staff model picker: the list comes from 載入可用模型 in settings (kept in S.settings.mlist) */
@@ -1307,7 +1319,9 @@ function modelHint(e){return mlistOf(e).length?'':esc(`還沒載入 ${PROV[e].na
 const ownerOf=m=>/^(models\/)?gemini/i.test(m)?'gemini':/^claude/i.test(m)?'claude':/^(gpt|o\d|chatgpt)/i.test(m)?'gpt':'';
 function syncMsel(box,e,engChanged){const sel=box.querySelector('[data-f="msel"]'),inp=box.querySelector('[data-f="model"]'),h=box.querySelector('[data-mh]');let m=inp.value.trim();if(engChanged&&m&&ownerOf(m)&&ownerOf(m)!==e&&!mlistOf(e).includes(m)){m='';inp.value=''}sel.innerHTML=modelOpts(e,m);inp.hidden=sel.value!=='__custom';if(h)h.innerHTML=modelHint(e)}
 function refreshMsels(p){for(const box of document.querySelectorAll('#slist .sedit')){const e=box.querySelector('[data-f="engine"]');if(e&&e.value===p)syncMsel(box,p)}}
-function webNoteText(e){return esc(WEBNOTE[e]||'')+(S.settings.homeOn&&!HOSTED&&homeVia(e)!=='off'?' 走家裡電腦（'+esc(HCLI[e]||'')+'）回答時，這個開關暫時沒作用。':'')}
+function budgetNt(){const el=$('#sBudgetNt'),v=+$('#sBudget').value||0;if(el)el.textContent=v>0?`每天最多 ${usd(v)}`:''}
+function priceNt(){const el=$('#pNt');if(!el)return;const g=id=>+($('#'+id)||{}).value||0;const L=[['GPT','pgi','pgo'],['Gemini','pmi','pmo'],['Claude','pci','pco'],['總管模型','pki','pko']].filter(x=>g(x[1])||g(x[2])).map(([n,a,b])=>`${n} 輸入 ${ntd(g(a))}、輸出 ${ntd(g(b))}`);el.textContent=L.length?`換成台幣（每百萬 token，匯率 ${fxRate()}）：`+L.join('；'):''}
+function webNoteText(e){return esc(withNT(WEBNOTE[e]||''))+(S.settings.homeOn&&!HOSTED&&homeVia(e)!=='off'?' 走家裡電腦（'+esc(HCLI[e]||'')+'）回答時，這個開關暫時沒作用。':'')}
 function coordNote(){const c=st(S.settings.coordinator),m=$('#mk').value.trim(),el=$('#mkn');if(!c){el.textContent='';return}const e=c.engine;el.textContent=!m?`留空時，總管 ${c.name} 用一般的 ${PROV[e].name} 模型。`:modelEng(m)===e?`目前總管是 ${c.name}（${PROV[e].name}），規劃和會議結論會用這個模型。`:`這個模型不是 ${PROV[e].name} 的，總管 ${c.name} 會改用一般的 ${PROV[e].name} 模型。要用它，請把總管換成用 ${PROV[modelEng(m)].name} 的員工。`;el.style.color=m&&modelEng(m)!==e?'var(--bad)':''}
 function renderView(){({office:()=>{renderRoster();renderTicker();renderProjSel();renderWho()},tasks:renderTasks,decide:renderDecide,usage:renderUsage,log:renderLog,projects:renderProjects,memory:renderMemory,settings:renderSettings})[cur]()}
 function renderAll(){renderHeader();renderTabs();renderRoster();renderTicker();if(cur!=='office'&&cur!=='settings')renderView();if(openId)renderModal()}
@@ -1398,7 +1412,10 @@ $('#attFile').addEventListener('change',e=>readAtt(e.target.files&&e.target.file
 $('#who').addEventListener('change',()=>renderAtt());
 $('#proj').addEventListener('change',e=>{S.cur=e.target.value;save()});
 $('#sApprove').addEventListener('change',e=>{S.settings.approvePlan=e.target.checked;save()});
-$('#sBudget').addEventListener('change',e=>{S.settings.budget=Math.max(0,+e.target.value||0);save();renderHeader();labelHQ()});
+$('#sBudget').addEventListener('change',e=>{S.settings.budget=Math.max(0,+e.target.value||0);save();renderHeader();labelHQ();budgetNt()});
+$('#sBudget').addEventListener('input',budgetNt);
+for(const id of ['pgi','pgo','pmi','pmo','pci','pco','pki','pko'])$('#'+id).addEventListener('input',priceNt);
+$('#sFx').addEventListener('change',e=>{const v=+e.target.value;S.settings.fx=v>0?Math.min(1000,v):FX_DEF;e.target.value=S.settings.fx;save();renderAll();budgetNt();priceNt();toast(`匯率改成 1 美元 = ${S.settings.fx} 台幣`)});
 $('#sCoord').addEventListener('change',e=>{S.settings.coordinator=e.target.value;save()});
 $('#mk').addEventListener('input',coordNote);
 $('#slist').addEventListener('change',e=>{const el=e.target,box=el.closest('.sedit');if(!box)return;
