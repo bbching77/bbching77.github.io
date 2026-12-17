@@ -145,7 +145,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 </head>
 <body>
 <header><div class="hd">
-  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1252</small></h1>
+  <h1><span class="lat">AI</span> 像素總部<small class="lat"><span class="live"></span>LIVE OFFICE</small><small class="lat" id="appVer" title="目前版本" style="margin-left:8px;opacity:.75">v2026.12.17-1334</small></h1>
   <div class="chips" id="hchips"></div>
 </div></header>
 <nav><div class="tabs" id="tabs"></div></nav>
@@ -491,8 +491,9 @@ function demo0(sid,kind,task){
   return `（示範回覆，${PROV[engOf(sid)].name} 還沒接上金鑰）\n我是 ${n}，收到任務「${t}」。\n\n1. 先釐清目標和成功的樣子\n2. 列出兩三個可行做法，比較成本\n3. 挑一個先試做，約好檢查點\n\n到「設定」填入金鑰後，我就會用真正的 ${PROV[engOf(sid)].name} 回答你。`;
 }
 const RETRY=[2000,5000,10000],RETRY_DEMO=[600,1000,1500];
-/* search calls: wait as long as the provider asks (Retry-After / RetryInfo, at most 30 s); otherwise 10 s, then 20 s */
-const SEARCH_RETRY=[10000,20000];
+/* search calls: quota used up -> no retry; other busy/rate errors -> one retry after Retry-After / RetryInfo (at most 10 s), or 5 s */
+const SEARCH_RETRY=[5000],SEARCH_WAIT_MAX=10000;
+const isQuota=(st0,j,raw)=>st0===429&&!/per.?minute|perminute/i.test(String(raw||''))&&(/exceeded your current quota|insufficient_quota|quota exceeded|exceeded.*quota|billing/i.test(String(raw||''))||/insufficient_quota/.test(String(j&&j.error&&(j.error.code||j.error.type)||'')));
 const NOWEB='【這一步的網路搜尋失敗了，你現在手上沒有任何網路資料】\n不可以說你上網查過、搜尋過或看過網路資料，就算題目要你上網查也一樣。\n需要即時或未來的資料（例如天氣預報、價格、新聞、比分、最新數字）時，不可以給任何沒有來源的數字、日期或細節，只能說「這次沒查到網路資料」，再說明老闆可以怎麼做（例如稍後再請查查查一次，或到哪個官方網站看）。\n不需要即時資料的部分（常識、做法、建議）可以照常回答。';
 const noWebSys=sys=>String(sys).split('\n').filter(l=>!l.startsWith('你可以上網搜尋')).join('\n')+'\n\n'+NOWEB;
 const TRANSIENT=[429,500,502,503,504,529];
@@ -502,7 +503,7 @@ async function retrying(fn,onRetry,delays,useWait){
     try{return await fn()}
     catch(e){
       if(!e.transient||i>=delays.length){e.tries=i;if(i)e.message+=`（已自動重試 ${i} 次仍失敗）`;throw e}
-      const w=useWait&&e.wait>0?Math.min(30000,Math.max(1000,e.wait)):Math.max(delays[i],Math.min(30000,e.wait||0));
+      const w=useWait&&e.wait>0?Math.min(useWait,Math.max(1000,e.wait)):Math.max(delays[i],Math.min(30000,e.wait||0));
       if(onRetry)try{onRetry(i+1,delays.length,w,e)}catch(x){}
       await sleep(w);
     }
@@ -515,6 +516,7 @@ function waitOf(r,j){let ms=0;const ra=r.headers&&r.headers.get&&r.headers.get('
   return ms>0?ms:0}
 function errWhy(e,p){const c=CO[p]||'',st0=e&&e.status;const n=e&&e.tries?`，重試 ${e.tries} 次仍失敗`:'';
   if(st0===503||st0===529)return `${c} 伺服器忙碌${n}`;
+  if(st0===429&&e.quota)return `${c} 額度用完（這把金鑰的方案沒有這項額度，等待也不會好，沒有重試）`;
   if(st0===429)return `${c} 用量額度不足或呼叫太頻繁${n}`;
   if(st0===500||st0===502||st0===504)return `${c} 伺服器出錯（${st0}）${n}`;
   if(e&&e.net)return `連不上 ${c}${n}`;
@@ -551,7 +553,7 @@ async function apiPost(p,url,headers,body){
   try{r=await fetch(url,{method:'POST',headers:Object.assign({'content-type':'application/json'},headers),body:JSON.stringify(body)})}
   catch(e){const x=new Error(`連不到 ${PROV[p].name} 的 API`);x.net=true;x.transient=true;throw x}
   try{j=await r.json()}catch(e){}
-  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 搜尋回傳錯誤（${r.status}）：${msg}`);x.status=r.status;x.raw=rawErr(r,j);x.transient=TRANSIENT.includes(r.status);const wt=waitOf(r,j);if(wt)x.wait=wt;throw x}
+  if(!r.ok){const msg=(j&&j.error&&(j.error.message||j.error.status))||r.statusText||'未知錯誤';const x=new Error(`${PROV[p].name} 搜尋回傳錯誤（${r.status}）：${msg}`);x.status=r.status;x.raw=rawErr(r,j);x.quota=isQuota(r.status,j,x.raw+' '+msg);x.transient=TRANSIENT.includes(r.status)&&!x.quota;const wt=waitOf(r,j);if(wt)x.wait=wt;throw x}
   return j||{};
 }
 async function searchOnce(p,system,user,model){
@@ -604,7 +606,7 @@ async function callModel(sid,system,user,kind,task,coord){
     const pr=cm?S.settings.price.coord:sm?staffPrice(sid):null;
     if(wantWeb){
       if(A[sid])setA(sid,A[sid].state,'上網查資料…');
-      try{const r=await retrying(()=>searchOnce(p,system,user,cm||sm),onRetry,SEARCH_RETRY,true);
+      try{const r=await retrying(()=>searchOnce(p,system,user,cm||sm),onRetry,SEARCH_RETRY,SEARCH_WAIT_MAX);
         const fee=(r.webN||0)*(WEBFEE[p]||0);r.text=r.text+srcBlock(r.sources);
         return Object.assign(r,{cost:addUsage(sid,r.tin,r.tout,false,pr,fee),demo:false,webFee:fee});}
       catch(e){if(e&&e.fatal)throw e;const why=errFull(e,p);log(sid,'沒查到',`${nmP} 網路搜尋失敗（${why}），改成不上網回答`,task&&task.id);
@@ -1295,8 +1297,16 @@ function renderSettings(){
    $('#hs').textContent=HOSTED?'claude.ai 預覽裡不能連家裡電腦。':!s.homeOn?'目前關閉：三家都用 API 金鑰。':homeReady()?`目前打開（${homeCfg().urls.map(hostOf).join('、')}）：${PIDS.map(vt).join('；')}。`:'已打開，但還沒填位址或通行碼，先全部用 API 金鑰。'}
   $('#sDemo').checked=!!s.forceDemo;{const df=s.demoFail||{};$('#sFail').innerHTML='<option value="">不模擬</option>'+S.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#sFail').value=st(df.id)?df.id:'';$('#sFailM').value=df.mode==='once'?'once':'always'}$('#mg').value=s.models.gpt;$('#mm').value=s.models.gemini;$('#mc').value=s.models.claude;$('#mk').value=s.coordModel||'';coordNote();
   $('#pgi').value=s.price.gpt.in;$('#pgo').value=s.price.gpt.out;$('#pmi').value=s.price.gemini.in;$('#pmo').value=s.price.gemini.out;$('#pci').value=s.price.claude.in;$('#pco').value=s.price.claude.out;$('#pki').value=s.price.coord.in;$('#pko').value=s.price.coord.out;
-  $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型（留空就用這家在上面設定的模型）</label><input data-f="model" spellcheck="false" value="${esc(x.model||'')}" placeholder="${esc(S.settings.models[x.engine]||'')}"><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label><label class="chk"><input type="checkbox" data-f="web" ${x.web?'checked':''}> 網路搜尋（發言前先上網查，回答附來源）</label><p class="sm mut wnote" data-wn>${webNoteText(x.engine)}</p></div>`).join('');
+  $('#slist').innerHTML=S.staff.map(x=>`<div class="sedit" style="--c:${esc(x.color)}" data-sid="${esc(x.id)}"><div class="grid2"><div><label>名字（${esc(x.room)}）</label><input data-f="name" maxlength="12" value="${esc(x.name)}"></div><div><label>用哪個 AI</label><select data-f="engine"><option value="gpt" ${x.engine==='gpt'?'selected':''}>GPT</option><option value="gemini" ${x.engine==='gemini'?'selected':''}>Gemini</option><option value="claude" ${x.engine==='claude'?'selected':''}>Claude</option></select></div></div><label>專屬模型</label><select data-f="msel" aria-label="${esc(x.name)} 的專屬模型">${modelOpts(x.engine,x.model||'')}</select><input data-f="model" spellcheck="false" maxlength="80" value="${esc(x.model||'')}" placeholder="輸入模型名稱" aria-label="${esc(x.name)} 的專屬模型名稱" style="margin-top:6px" ${mselVal(x.engine,x.model||'')==='__custom'?'':'hidden'}><p class="sm mut" data-mh>${modelHint(x.engine)}</p><div class="grid2"><div><label>專屬輸入單價</label><input data-f="pin" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pin??''):''}"></div><div><label>專屬輸出單價</label><input data-f="pout" type="number" step="0.01" min="0" inputmode="decimal" value="${x.model?esc(x.pout??''):''}"></div></div><label>職位</label><textarea data-f="role" rows="2">${esc(x.role)}</textarea><label class="chk"><input type="checkbox" data-f="meet" ${x.meet?'checked':''}> 參加會議</label><label class="chk"><input type="checkbox" data-f="web" ${x.web?'checked':''}> 網路搜尋（發言前先上網查，回答附來源）</label><p class="sm mut wnote" data-wn>${webNoteText(x.engine)}</p></div>`).join('');
 }
+/* staff model picker: the list comes from 載入可用模型 in settings (kept in S.settings.mlist) */
+const mlistOf=e=>((S.settings.mlist||{})[e]||[]);
+const mselVal=(e,m)=>!m?'':mlistOf(e).includes(m)?m:'__custom';
+function modelOpts(e,m){const L=mlistOf(e),v=mselVal(e,m);return `<option value="" ${v===''?'selected':''}>跟隨預設（${esc(S.settings.models[e]||PROV[e].name)}）</option>`+L.map(x=>`<option value="${esc(x)}" ${v===x?'selected':''}>${esc(x)}</option>`).join('')+`<option value="__custom" ${v==='__custom'?'selected':''}>自己輸入…</option>`}
+function modelHint(e){return mlistOf(e).length?'':esc(`還沒載入 ${PROV[e].name} 的模型清單。${HOSTED?'示範頁不能載入，':'到上面按「載入 '+PROV[e].name+' 可用模型」，'}或選「自己輸入…」直接打模型名稱。`)}
+const ownerOf=m=>/^(models\/)?gemini/i.test(m)?'gemini':/^claude/i.test(m)?'claude':/^(gpt|o\d|chatgpt)/i.test(m)?'gpt':'';
+function syncMsel(box,e,engChanged){const sel=box.querySelector('[data-f="msel"]'),inp=box.querySelector('[data-f="model"]'),h=box.querySelector('[data-mh]');let m=inp.value.trim();if(engChanged&&m&&ownerOf(m)&&ownerOf(m)!==e&&!mlistOf(e).includes(m)){m='';inp.value=''}sel.innerHTML=modelOpts(e,m);inp.hidden=sel.value!=='__custom';if(h)h.innerHTML=modelHint(e)}
+function refreshMsels(p){for(const box of document.querySelectorAll('#slist .sedit')){const e=box.querySelector('[data-f="engine"]');if(e&&e.value===p)syncMsel(box,p)}}
 function webNoteText(e){return esc(WEBNOTE[e]||'')+(S.settings.homeOn&&!HOSTED&&homeVia(e)!=='off'?' 走家裡電腦（'+esc(HCLI[e]||'')+'）回答時，這個開關暫時沒作用。':'')}
 function coordNote(){const c=st(S.settings.coordinator),m=$('#mk').value.trim(),el=$('#mkn');if(!c){el.textContent='';return}const e=c.engine;el.textContent=!m?`留空時，總管 ${c.name} 用一般的 ${PROV[e].name} 模型。`:modelEng(m)===e?`目前總管是 ${c.name}（${PROV[e].name}），規劃和會議結論會用這個模型。`:`這個模型不是 ${PROV[e].name} 的，總管 ${c.name} 會改用一般的 ${PROV[e].name} 模型。要用它，請把總管換成用 ${PROV[modelEng(m)].name} 的員工。`;el.style.color=m&&modelEng(m)!==e?'var(--bad)':''}
 function renderView(){({office:()=>{renderRoster();renderTicker();renderProjSel();renderWho()},tasks:renderTasks,decide:renderDecide,usage:renderUsage,log:renderLog,projects:renderProjects,memory:renderMemory,settings:renderSettings})[cur]()}
@@ -1366,10 +1376,11 @@ const ACT={
       else{let tok='';for(let i=0;i<5;i++){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200'+(tok?'&pageToken='+encodeURIComponent(tok):''),{headers:{'x-goog-api-key':K.gemini}});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error&&j.error.message)||('錯誤 '+r.status));for(const m of j.models||[])if((m.supportedGenerationMethods||[]).includes('generateContent'))list.push(String(m.name).replace(/^models\//,''));tok=j.nextPageToken;if(!tok)break}list=list.filter(x=>/^gemini/i.test(x)&&!/(tts|image|embedding|audio|live|robotics|computer)/i.test(x))}
       list=[...new Set(list)].sort().reverse();
       if(!list.length){toast('沒有找到可用的文字模型');return}
+      S.settings.mlist=Object.assign({},S.settings.mlist,{[p]:list.slice(0,300)});save();refreshMsels(p);
       const inp=$({gpt:'#mg',gemini:'#mm',claude:'#mc'}[p]),sel=$({gpt:'#mgSel',gemini:'#mmSel',claude:'#mcSel'}[p]);
       sel.innerHTML='<option value="">從清單選一個…</option>'+list.map(x=>`<option value="${esc(x)}" ${x===inp.value?'selected':''}>${esc(x)}</option>`).join('');
       sel.hidden=false;sel.onchange=()=>{if(sel.value)inp.value=sel.value};
-      toast(`找到 ${list.length} 個模型，選好後按「儲存設定」`);
+      toast(`找到 ${list.length} 個模型，選好後按「儲存設定」；人事室的專屬模型也可以從清單選了`);
     }catch(e){toast('查詢失敗：'+e.message)}
   },
   saveSet:()=>{const s=S.settings;s.models.gpt=$('#mg').value.trim()||s.models.gpt;s.models.gemini=$('#mm').value.trim()||s.models.gemini;s.models.claude=$('#mc').value.trim()||s.models.claude;s.coordModel=$('#mk').value.trim();s.price.gpt={in:+$('#pgi').value||0,out:+$('#pgo').value||0};s.price.gemini={in:+$('#pmi').value||0,out:+$('#pmo').value||0};s.price.claude={in:+$('#pci').value||0,out:+$('#pco').value||0};s.price.coord={in:+$('#pki').value||0,out:+$('#pko').value||0};
@@ -1390,7 +1401,9 @@ $('#sApprove').addEventListener('change',e=>{S.settings.approvePlan=e.target.che
 $('#sBudget').addEventListener('change',e=>{S.settings.budget=Math.max(0,+e.target.value||0);save();renderHeader();labelHQ()});
 $('#sCoord').addEventListener('change',e=>{S.settings.coordinator=e.target.value;save()});
 $('#mk').addEventListener('input',coordNote);
-$('#slist').addEventListener('change',e=>{const el=e.target;if(el.dataset.f!=='engine')return;const box=el.closest('.sedit'),n=box&&box.querySelector('[data-wn]');if(n)n.innerHTML=webNoteText(el.value)});
+$('#slist').addEventListener('change',e=>{const el=e.target,box=el.closest('.sedit');if(!box)return;
+  if(el.dataset.f==='msel'){const inp=box.querySelector('[data-f="model"]');if(el.value==='__custom'){inp.hidden=false;if(mlistOf(box.querySelector('[data-f="engine"]').value).includes(inp.value))inp.value='';inp.focus()}else{inp.value=el.value;inp.hidden=true}return}
+  if(el.dataset.f!=='engine')return;const n=box.querySelector('[data-wn]');if(n)n.innerHTML=webNoteText(el.value);syncMsel(box,el.value,true)});
 $('#sRounds').addEventListener('change',e=>{S.settings.rounds=+e.target.value;save()});
 const setFail=()=>{S.settings.demoFail={id:$('#sFail').value,mode:$('#sFailM').value==='once'?'once':'always'};save();if($('#sFail').value)toast(`示範模式下，${nm($('#sFail').value)} 會${$('#sFailM').value==='once'?'忙碌一次後恢復':'一直忙碌'}`)};
 $('#sFail').addEventListener('change',setFail);$('#sFailM').addEventListener('change',setFail);
